@@ -28,7 +28,7 @@ async def get_student_lessons(
 
     return list(result.scalars().all())
 
-async def get_lesson(
+async def get_lesson_for_update(
     db: AsyncSession, lesson_id: int, tutor_id: int
 ) -> Lesson | None:
     result = await db.execute(
@@ -36,6 +36,17 @@ async def get_lesson(
         .join(Student, Student.id == Lesson.student_id)
         .where(Lesson.id == lesson_id, Student.tutor_id == tutor_id)
         .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return result.scalar_one_or_none()
+
+async def get_lesson(
+    db: AsyncSession, lesson_id: int, tutor_id: int
+) -> Lesson | None:
+    result = await db.execute(
+        select(Lesson)
+        .join(Student, Student.id == Lesson.student_id)
+        .where(Lesson.id == lesson_id, Student.tutor_id == tutor_id)
     )
     return result.scalar_one_or_none()
 

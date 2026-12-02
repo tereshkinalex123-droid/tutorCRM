@@ -357,7 +357,7 @@ class BalanceTransaction(BaseModel, TimestampMixin):
         ),
         Index(
             "ix_balance_transactions_lesson_charge_unique",
-            "lesson_id",  # Колонка (или список колонок)
+            "lesson_id",  # Колонка 
             unique=True,  # Делает индекс уникальным
             postgresql_where=text("type = 'LESSON_CHARGE'"),  # Условие WHERE
         ),

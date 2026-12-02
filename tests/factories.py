@@ -3,7 +3,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.transactions import MoneyService
+from app.transactions import get_money_service
 from app.models import Lesson, Payment, Student, User, PaymentMethod, PaymentStatus, BalanceTransaction, TransactionType
 
 BASE_START = datetime(2026, 11, 26, 21, 35, 0, tzinfo=timezone.utc)
@@ -73,7 +73,7 @@ async def get_balances(
     db: AsyncSession,
     tutor_id: int,
     student_id: int,
-) -> set:
+) -> tuple[Decimal | None, Decimal | None]:
     st_stmt = select(Student.balance).where(Student.id == student_id)
     us_stmt = select(User.balance).where(User.id == tutor_id)
     st_result = await db.execute(st_stmt)
@@ -94,6 +94,21 @@ async def get_deposits(
     )
     result = await db.execute(stmt)
     return list(result.scalars().all()) if result else None
+
+async def get_charges(
+    db: AsyncSession,
+    lesson_id: int,
+) -> list[BalanceTransaction]:
+    stmt = (
+        select(BalanceTransaction)
+        .where(
+            BalanceTransaction.lesson_id == lesson_id,
+            BalanceTransaction.type == TransactionType.LESSON_CHARGE,
+        )
+        .order_by(BalanceTransaction.created_at.desc())
+    )
+    result = await db.execute(stmt)
+    return list(result.scalars().all())
 
 async def add_payment(
     db: AsyncSession,
@@ -138,7 +153,7 @@ async def add_balance_tx(
 
 from app.schemas.lesson import LessonCreate
 from app.cruds.lessons import create_lesson as create_lesson_with_exc 
-from app.exceptions import LessonOverlapError
+from app.exceptions import LessonOverlapError, LessonAlreadyCompletedError
 
 async def add_lesson(session_factory, seeded, barrier) -> bool:
     tutor_id, student_id = seeded
@@ -168,10 +183,19 @@ async def get_lessons(db, tutor_id, student_id) -> list[Lesson]:
 
 async def pay(session_factory, payment_id: int) -> bool:
     async with session_factory() as db:
-        result = await MoneyService(db).mark_paid(payment_id)
+        result = await (await get_money_service(db)).mark_paid(payment_id)
         await db.commit()
         return result
 
+async def lesson_passed(session_factory, lesson_id, tutor_id) -> bool:
+    async with session_factory() as db:
+        try:
+            await (await get_money_service(db)).lesson_passed(lesson_id=lesson_id, tutor_id=tutor_id)
+            await db.commit()
+            return True
+        except LessonAlreadyCompletedError:
+            return False
+        
 async def add_student(db: AsyncSession, tutor_id: int, name: str = "Second Student") -> int:
     student = Student(tutor_id=tutor_id, name=name)
     db.add(student)
