@@ -24,8 +24,26 @@ TEST_DB_URL = URL.create(
     database=TEST_DB_NAME,
 )
 
+ADMIN_DB_URL = TEST_DB_URL.set(database="postgres")
+
+@pytest.fixture(scope="session", autouse=True)
+async def create_test_database():
+    admin_engine = create_async_engine(ADMIN_DB_URL, isolation_level="AUTOCOMMIT", poolclass=NullPool)
+    async with admin_engine.connect() as conn:
+        await conn.execute(text(f'DROP DATABASE IF EXISTS "{TEST_DB_NAME}"'))
+        await conn.execute(text(f'CREATE DATABASE "{TEST_DB_NAME}"'))
+    await admin_engine.dispose()
+
+    yield
+
+    admin_engine = create_async_engine(ADMIN_DB_URL, isolation_level="AUTOCOMMIT", poolclass=NullPool)
+    async with admin_engine.connect() as conn:
+        await conn.execute(text(f'DROP DATABASE IF EXISTS "{TEST_DB_NAME}"'))
+    await admin_engine.dispose()
+
+
 @pytest.fixture()
-async def session_factory():
+async def session_factory(create_test_database):
     engine = create_async_engine(TEST_DB_URL, poolclass=NullPool)
 
     async with engine.connect() as conn:                 
