@@ -1,8 +1,8 @@
 """
-Наполнение БАЗЫ ДЛЯ БЕНЧМАРКА (не рабочей!) данными для замеров календаря.
+Наполнение БАЗЫ ДЛЯ БЕНЧМАРКА данными для замеров календаря.
 
 Запуск (из корня проекта):
-    set BENCH_DATABASE_URL=postgresql+asyncpg://user:pass@localhost:5432/tutorcrm_bench
+    set BENCH_DATABASE_URL=postgresql+asyncpg://tutor_bench:pass@localhost:5432/tutorcrm_bench
     uv run python -m scripts.seed_bench --reset
 
 --reset  пересоздаёт все таблицы (drop_all + create_all). Без него данные
