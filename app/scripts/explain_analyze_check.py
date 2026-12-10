@@ -39,7 +39,7 @@ PERIODS = {
     ),
 }
 
-load_dotenv()
+load_dotenv(override=True)
 
 database_url = os.environ["BENCH_DATABASE_URL"]
 
@@ -52,6 +52,15 @@ async_session = async_sessionmaker(
 )
 
 from sqlalchemy import func
+from sqlalchemy import case
+from app.models import TaskPriority
+
+priority_order = case(
+    (Task.priority == TaskPriority.HIGH, 1),
+    (Task.priority == TaskPriority.MEDIUM, 2),
+    (Task.priority == TaskPriority.LOW, 3),
+)
+
 
 def build_queries(start_date, end_date):
     stmt_lessons = (
@@ -70,14 +79,15 @@ def build_queries(start_date, end_date):
         select(Task)
         .where(
             Task.tutor_id == BENCH_TUTOR_ID,
-            or_(
-                (Task.date >= start_date) & (Task.date <= end_date),
-                (Task.due_date >= start_date) & (Task.due_date <= end_date),
-            ),
+            Task.is_completed == False
         )
-        .order_by(Task.date.asc().nulls_last())
+        .order_by(
+            Task.date.asc().nulls_last(),
+            Task.due_date.asc().nulls_last(),
+            priority_order,
+        )
     )
-
+    
     return stmt_lessons, stmt_tasks
 
 

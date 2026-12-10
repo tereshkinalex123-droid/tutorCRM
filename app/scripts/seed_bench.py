@@ -2,7 +2,6 @@
 Наполнение БАЗЫ ДЛЯ БЕНЧМАРКА данными для замеров календаря.
 
 Запуск (из корня проекта):
-    set BENCH_DATABASE_URL=postgresql+asyncpg://tutor_bench:pass@localhost:5432/tutorcrm_bench
     uv run python -m scripts.seed_bench --reset
 
 --reset  пересоздаёт все таблицы (drop_all + create_all). Без него данные
@@ -130,6 +129,9 @@ async def bulk_insert(session, model, rows: list[dict]) -> None:
     for i in range(0, len(rows), CHUNK):
         await session.execute(insert(model), rows[i : i + CHUNK])
 
+from dotenv import load_dotenv
+
+load_dotenv(override=True)
 
 async def main(reset: bool) -> None:
     url = os.environ.get("BENCH_DATABASE_URL")

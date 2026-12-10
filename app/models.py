@@ -260,11 +260,20 @@ class Homework(BaseModel, TimestampMixin):
 class Task(BaseModel, TimestampMixin):
     __tablename__ = "tasks"
 
+    __table_args__ = (
+    Index("ix_tasks_tutor_date", "tutor_id", "date"),
+    Index("ix_tasks_tutor_due_date", "tutor_id", "due_date"),
+    Index(
+        "ix_tasks_incomplete_tutor",
+        "tutor_id",
+        postgresql_where=text("is_completed = FALSE"),
+    ),
+)
+
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     tutor_id: Mapped[int] = mapped_column(
         ForeignKey("user_account.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
 
     title: Mapped[str] = mapped_column(String(255), nullable=False)
