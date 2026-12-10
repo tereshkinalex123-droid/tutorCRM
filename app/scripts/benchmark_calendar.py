@@ -1,3 +1,6 @@
+# измерение времени работы круд функции для страницы календаря
+# по этапам за разные периоды
+   
 import asyncio
 import os
 from datetime import datetime, timezone
@@ -64,11 +67,9 @@ async def benchmark_period(name, start_date, end_date):
     tasks_count = 0
 
     for iteration in range(REPEATS + 1):
-        # Новая сессия для каждого прогона.
         async with SessionLocal() as db:
             total_start = perf_counter()
 
-            # 1. Получение уроков вместе со студентами.
             query_start = perf_counter()
 
             stmt_lessons = (
@@ -91,7 +92,6 @@ async def benchmark_period(name, start_date, end_date):
                 perf_counter() - query_start
             ) * 1000
 
-            # 2. Преобразование уроков в Pydantic-схемы.
             def map_lessons():
                 return [
                     CalendarLessonEvent(
@@ -115,7 +115,6 @@ async def benchmark_period(name, start_date, end_date):
                 map_lessons
             )
 
-            # 3. Получение задач.
             query_start = perf_counter()
 
             stmt_tasks = (
@@ -139,7 +138,6 @@ async def benchmark_period(name, start_date, end_date):
                 perf_counter() - query_start
             ) * 1000
 
-            # 4. Преобразование задач в Pydantic-схемы.
             def map_tasks():
                 return [
                     CalendarTaskEvent(
@@ -159,7 +157,6 @@ async def benchmark_period(name, start_date, end_date):
             total_time = (perf_counter() - total_start) * 1000
 
             if iteration == 0:
-                # Первый прогон — прогрев, не учитываем.
                 lessons_count = len(lesson_events)
                 tasks_count = len(task_events)
                 continue

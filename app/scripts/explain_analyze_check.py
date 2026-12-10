@@ -1,3 +1,6 @@
+# выводит время выполнения и плана запроса к БД для получения 
+# уроков и задач за день / неделю / месяц / год    
+
 import asyncio
 import os
 from datetime import datetime, timedelta, timezone

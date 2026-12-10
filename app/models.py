@@ -167,7 +167,7 @@ class Student(BaseModel, TimestampMixin):
     tutor: Mapped["User"] = relationship(back_populates="students")
 
 from sqlalchemy.dialects.postgresql import ExcludeConstraint, Range, TSTZRANGE
-from sqlalchemy import CheckConstraint, func, Computed, FetchedValue
+from sqlalchemy import CheckConstraint, func, Computed
 
 class Lesson(BaseModel, TimestampMixin):
     __tablename__ = "lesson"
@@ -181,7 +181,6 @@ class Lesson(BaseModel, TimestampMixin):
     tutor_id: Mapped[int] = mapped_column(
         ForeignKey("user_account.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
 
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"), nullable=False)
@@ -201,6 +200,11 @@ class Lesson(BaseModel, TimestampMixin):
             name="no_overlapping_lessons", using="gist",
             where=text("status <> 'CANCELED'"),
         ),
+        Index(
+           "ix_lesson_tutor_starts_at",
+            "tutor_id",
+            "starts_at",
+            )
     )
 
     topic: Mapped[str] = mapped_column(String(255), nullable=False)
