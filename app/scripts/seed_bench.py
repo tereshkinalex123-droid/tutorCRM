@@ -99,7 +99,6 @@ def build_lessons(
             )
     return rows
 
-
 def build_tasks(rng: random.Random, tutor_id: int, tz: ZoneInfo, today: date) -> list[dict]:
     rows: list[dict] = []
     for i in range(TASKS_PER_TUTOR):

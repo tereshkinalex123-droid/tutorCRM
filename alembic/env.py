@@ -16,8 +16,16 @@ from app.config import settings  # noqa: E402
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+database_url = os.environ["BENCH_DATABASE_URL"]
+
 config = context.config
-config.set_main_option("sqlalchemy.url", settings.database_url)
+config.set_main_option("sqlalchemy.url", database_url)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
