@@ -11,3 +11,6 @@
 - `starts_at`/`ends_at` принимаются как `AwareDatetime`, хранятся с timezone; часовой пояс тьютора — `User.timezone` (валидация через `ZoneInfo`), перевод в локальное время только на выходе
 - Частичный уникальный индекс на `BalanceTransaction(lesson_id)` где `type = 'LESSON_CHARGE'`: одно занятие не может быть списано дважды (последняя линия защиты)
 - Списание за занятие: `SELECT FOR UPDATE` на занятии + проверка статуса (COMPLETED/CANCELED → исключение) + атомарный `UPDATE balance = balance - price`; реализация дорабатывается (см. KNOWN_LIMITATIONS)
+- Календарь, уроки: два индекса для разных диапазонов. B-tree `(tutor_id, starts_at)` быстрее на годовом диапазоне, GiST-ограничение `no_overlapping_lessons` быстрее на коротких. Оба оставлены, GiST всё равно нужен для корректности
+- Календарь, задачи: два составных индекса `(tutor_id, date)` и `(tutor_id, due_date)` вместо одного `(tutor_id)`. OR по двум колонкам PostgreSQL выполняет через `BitmapOr`. Замеры: `docs/calendar-optimization-README.md`
+- Бенчмарк календаря: данные только в базе с суффиксом `_bench` или `_test`, проверка имени в скрипте наполнения. Схема создаётся через `create_all` из моделей

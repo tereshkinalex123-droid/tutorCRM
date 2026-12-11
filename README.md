@@ -26,6 +26,10 @@ Python 3.14, FastAPI, SQLAlchemy 2.0 (async), Alembic, PostgreSQL 16, asyncpg, P
 
 Поведение при параллельных запросах проверяется тестами на реальной PostgreSQL.
 
+## Производительность календаря
+
+Календарь выбирает уроки и задачи по диапазону дат. Индексы подобраны по замерам `EXPLAIN (ANALYZE, BUFFERS)` на отдельной базе `tutorcrm_bench` (около 40 тысяч уроков и 30 тысяч задач): B-tree `(tutor_id, starts_at)` и GiST-ограничение для уроков, составные индексы `(tutor_id, date)` и `(tutor_id, due_date)` для задач. Результаты, методика и ограничения описаны в [docs/calendar-optimization-README.md](docs/calendar-optimization-README.md). Наполнение бенчмарк-базы и скрипты замеров лежат в `app/scripts/`.
+
 ## Запуск
 
 ### Настройки
@@ -96,6 +100,7 @@ app/
   schemas/         Pydantic-схемы
   pages/           дашборд и календарь
   reports/         отчёты
+  scripts/         замеры производительности и наполнение бенчмарк-базы
 alembic/versions/  миграции
 tests/             pytest
 docs/              заметки о решениях и известных ограничениях
