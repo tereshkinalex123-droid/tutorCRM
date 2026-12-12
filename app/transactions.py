@@ -5,12 +5,22 @@ from sqlalchemy import select, update
 from typing import Annotated
 from .cruds.students import get_student
 from .cruds.users import get_user
-from .cruds.lessons import get_lesson_for_update
-from .models import BalanceTransaction, Payment, User, Student, TransactionType
+from .models import BalanceTransaction, Payment, User, Student, TransactionType, LessonStatus, Lesson
 from .schemas.payment import PaymentStatus
 from .database import get_db
-from .models import LessonStatus, Lesson
 from .exceptions import PaymentNotPendingError, StudentNotFoundError, LessonNotFoundError, TutorNotFoundError, LessonAlreadyCompletedError, LessonCanceledError
+
+async def _get_lesson_for_update(
+    db: AsyncSession, lesson_id: int, tutor_id: int
+) -> Lesson | None:
+    result = await db.execute(
+        select(Lesson)
+        .join(Student, Student.id == Lesson.student_id)
+        .where(Lesson.id == lesson_id, Student.tutor_id == tutor_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return result.scalar_one_or_none()
 
 class MoneyService:
 
@@ -18,7 +28,7 @@ class MoneyService:
         self._db = db
 
     async def lesson_passed(self, lesson_id: int, tutor_id: int):
-        lesson = await get_lesson_for_update(self._db, lesson_id, tutor_id)  # FOR UPDATE + populate_existing
+        lesson = await _get_lesson_for_update(self._db, lesson_id, tutor_id)  # FOR UPDATE + populate_existing
         if not lesson:
             raise LessonNotFoundError(lesson_id)
         if lesson.status == LessonStatus.COMPLETED:
