@@ -74,6 +74,16 @@ class LessonOverlapError(LessonError):
     def __init__(self):
         super().__init__("Lesson time overlaps with an existing lesson")
 
+from app.models import LessonStatus
+
+class LessonNotEditableError(LessonError):
+    def __init__(self, lesson_id: int, status: LessonStatus) -> None:
+        self.lesson_id = lesson_id
+        self.status = status
+        super().__init__(
+            f"Cannot change {lesson_id} lesson with {status.value} status"
+        )
+
 # Студенты
 
 class StudentError(DomainError):

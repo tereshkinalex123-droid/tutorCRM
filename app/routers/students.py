@@ -14,7 +14,6 @@ from ..cruds import students as crud
 
 router = APIRouter()
 
-
 @router.get("/", response_model=List[StudentResponse])
 async def get_students(
     current_user: User = Depends(get_current_user),
