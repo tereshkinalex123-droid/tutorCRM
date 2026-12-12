@@ -1,12 +1,20 @@
 from zoneinfo import ZoneInfo
+
 from sqlalchemy import and_, or_, select, text
-from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Lesson, Student, LessonStatus, User
-from app.schemas.lesson import LessonUpdate, LessonCreate
 from app.cruds.students import get_student
 from app.cruds.users import get_user
+from app.exceptions import (
+    LessonOverlapError,
+    LessonTimeError,
+    LessonNotEditableError,
+    StudentNotFoundError,
+)
+from app.models import Lesson, LessonStatus, Student, User
+from app.schemas.lesson import LessonCreate, LessonUpdate
+from app.services.students import change_student_data
 from app.transactions import get_money_service
 
 async def get_all_lessons(
@@ -39,13 +47,6 @@ async def get_lesson(
         .where(Lesson.id == lesson_id, Student.tutor_id == tutor_id)
     )
     return result.scalar_one_or_none()
-
-from app.exceptions import LessonOverlapError, LessonTimeError, StudentNotFoundError, LessonNotEditableError
-from ..cruds.students import get_student
-from sqlalchemy.exc import IntegrityError
-from services.students import change_student_data
-from zoneinfo import ZoneInfo
-from ..models import User
 
 async def _flush_or_raise(db: AsyncSession) -> None:
     try:
