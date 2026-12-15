@@ -1,0 +1,35 @@
+{
+  "students": {
+    "active_students_this_month": 24,
+    "active_students_last_month": 26,
+    "delta": -2,
+    "delta_pct": -7.7,
+    "red_zone_students": 7
+  },
+  "lessons": {
+    "the_nearest_lesson": {
+      "id": 2616,
+      "student_id": 9,
+      "topic": "Topic 51",
+      "date": "2026-12-14T10:00:00Z",
+      "duration_minutes": 60,
+      "price": "25.00"
+    },
+    "this_week_lessons_count": 51
+  },
+  "income": {
+    "income_dynamic": "-1300.00",
+    "month_sum": "2200.00",
+    "revenue_forecast": "2305.00"
+  },
+  "debtors": [
+    {
+      "student_id": 22,
+      "student_name": "Student 1-21",
+      "balance": "-60.00",
+      "days_since_last_lesson": 6,
+      "date_of_last_study": "2026-12-07",
+      "urgency_level": "MEDIUM"
+    }
+  ]
+}
