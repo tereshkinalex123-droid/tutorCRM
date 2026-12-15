@@ -1,16 +1,18 @@
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from typing import List, Tuple
 from zoneinfo import ZoneInfo
-from typing import Any, Dict, List, Tuple
-from sqlalchemy import distinct, func, or_, select
+from sqlalchemy import and_, distinct, func, or_, select, true.
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from ..models import Lesson, Payment, PaymentStatus, Student, StudentStatus
 from ..schemas.dashboard import (
-    StudentsSummary,
-    LessonsSummary,
-    PaymentSummary,
+    DashboardResponse,
     DebtorStudentResponse,
+    LessonsSummary,
     NearestLessonItem,
+    PaymentSummary,
+    StudentsSummary,
 )
 
 RED_ZONE_AFTER_DAYS = 14
@@ -36,165 +38,7 @@ def week_bounds(now: datetime) -> Tuple[datetime, datetime]:
     end = start + timedelta(days=7)
     return start, end
 
-# активные студенты + динамика + red zone
-async def get_students_summary(
-    db: AsyncSession,
-    tutor_id: int,
-    now: datetime,
-    tz_name: str = "UTC",
-) -> StudentsSummary:
-    cur_start, cur_end = month_bounds(now.year, now.month)
-    p_year, p_month = prev_month(now.year, now.month)
-    prev_start, prev_end = month_bounds(p_year, p_month)
 
-    stmt_curr = (
-        select(func.count(distinct(Lesson.student_id)))
-        .join(Student, Student.id == Lesson.student_id)
-        .where(
-            Student.tutor_id == tutor_id,
-            Lesson.starts_at >= cur_start,
-            Lesson.starts_at < cur_end,
-        )
-    )
-    current = (await db.execute(stmt_curr)).scalar_one()
-
-    stmt_prev = (
-        select(func.count(distinct(Lesson.student_id)))
-        .join(Student, Student.id == Lesson.student_id)
-        .where(
-            Student.tutor_id == tutor_id,
-            Lesson.starts_at >= prev_start,
-            Lesson.starts_at < prev_end,
-        )
-    )
-    previous = (await db.execute(stmt_prev)).scalar_one()
-
-    delta = current - previous
-    delta_pct = round(delta / previous * 100, 1) if previous else None
-
-    today = now.astimezone(ZoneInfo(tz_name)).date()
-    cutoff = today - timedelta(days=RED_ZONE_AFTER_DAYS)
-
-    red_stmt = (
-        select(func.count(Student.id))
-        .where(
-            Student.tutor_id == tutor_id,
-            Student.status == StudentStatus.ACTIVE,
-            Student.date_of_last_study.is_not(None),
-            Student.date_of_last_study < cutoff,
-        )
-    )
-    red_zone = (await db.execute(red_stmt)).scalar_one()
-
-    return StudentsSummary(
-        active_students_this_month=current,
-        active_students_last_month=previous,
-        delta=delta,
-        delta_pct=delta_pct,
-        red_zone_students=red_zone,
-    )
-
-
-#ближайший урок + количество уроков на неделе
-async def get_lessons_summary(
-    db: AsyncSession,
-    tutor_id: int,
-    now: datetime,
-) -> LessonsSummary:
-    stmt_nearest = (
-        select(Lesson)
-        .where(
-            Lesson.tutor_id == tutor_id,
-            Lesson.ends_at > now,
-        )
-        .order_by(Lesson.starts_at.asc())
-        .limit(1)
-    )
-    nearest = (await db.execute(stmt_nearest)).scalar_one_or_none()
-
-    start, end = week_bounds(now)
-
-    stmt_week = (
-        select(func.count())
-        .select_from(Lesson)
-        .where(
-            Lesson.tutor_id == tutor_id,
-            Lesson.starts_at >= start,
-            Lesson.starts_at < end,
-        )
-    )
-    this_week = (await db.execute(stmt_week)).scalar_one()
-
-    nearest_item = None
-
-    if nearest is not None:
-        nearest_item = NearestLessonItem(
-            id=nearest.id,
-            student_id=nearest.student_id,
-            topic=nearest.topic,
-            date=nearest.starts_at,
-            duration_minutes=int(
-                (nearest.ends_at - nearest.starts_at).total_seconds() // 60
-            ),
-            price=nearest.price,
-        )
-
-    return LessonsSummary(
-        the_nearest_lesson=nearest_item,
-        this_week_lessons_count=this_week,
-    )
-
-
-# доход + разница с предыдущим месяцем + прогноз
-async def get_income_summary(
-    db: AsyncSession,
-    tutor_id: int,
-    now: datetime,
-) -> PaymentSummary:
-    cur_start, cur_end = month_bounds(now.year, now.month)
-    p_year, p_month = prev_month(now.year, now.month)
-    prev_start, prev_end = month_bounds(p_year, p_month)
-
-    stmt_cur = (
-        select(func.coalesce(func.sum(Payment.amount), Decimal("0.00")))
-        .where(
-            Payment.tutor_id == tutor_id,
-            Payment.status == PaymentStatus.PAID,
-            Payment.paid_date >= cur_start,
-            Payment.paid_date < cur_end,
-        )
-    )
-    cur_income = (await db.execute(stmt_cur)).scalar_one()
-
-    stmt_prev = (
-        select(func.coalesce(func.sum(Payment.amount), Decimal("0.00")))
-        .where(
-            Payment.tutor_id == tutor_id,
-            Payment.status == PaymentStatus.PAID,
-            Payment.paid_date >= prev_start,
-            Payment.paid_date < prev_end,
-        )
-    )
-    prev_income = (await db.execute(stmt_prev)).scalar_one()
-
-    stmt_forecast = (
-        select(func.coalesce(func.sum(Lesson.price), Decimal("0.00")))
-        .where(
-            Lesson.tutor_id == tutor_id,
-            Lesson.starts_at >= now,
-            Lesson.starts_at < cur_end,
-        )
-    )
-    forecast = (await db.execute(stmt_forecast)).scalar_one()
-
-    return PaymentSummary(
-        month_sum=cur_income,
-        income_dynamic=cur_income - prev_income,
-        revenue_forecast=forecast,
-    )
-
-
-# список должников
 async def get_debtors_summary(
     db: AsyncSession,
     tutor_id: int,
@@ -222,28 +66,21 @@ async def get_debtors_summary(
         )
         .order_by(Student.balance.asc())
     )
-
     students = (await db.execute(stmt)).scalars().all()
 
     debtors = []
-
     for s in students:
         days_passed = (
-            (today - s.date_of_last_study).days
-            if s.date_of_last_study
-            else None
+            (today - s.date_of_last_study).days if s.date_of_last_study else None
         )
-
         urgency = (
             "HIGH"
             if (
-                (days_passed is not None
-                 and days_passed > overdue_days_threshold * 2)
+                (days_passed is not None and days_passed > overdue_days_threshold * 2)
                 or s.balance <= high_urgency
             )
             else "MEDIUM"
         )
-
         debtors.append(
             DebtorStudentResponse(
                 student_id=s.id,
@@ -254,5 +91,160 @@ async def get_debtors_summary(
                 urgency_level=urgency,
             )
         )
-
     return debtors
+
+
+async def build_dashboard(
+    db: AsyncSession,
+    tutor_id: int,
+    now: datetime,
+    overdue_days: int,
+    debt_threshold: Decimal,
+) -> DashboardResponse:
+    #2 запроса: все числа одним SELECT из скалярных подзапросов, плюс отдельный запрос со списком должников
+    cur_start, cur_end = month_bounds(now.year, now.month)
+    p_year, p_month = prev_month(now.year, now.month)
+    prev_start, prev_end = month_bounds(p_year, p_month)
+    week_start, week_end = week_bounds(now)
+    red_cutoff = now.date() - timedelta(days=RED_ZONE_AFTER_DAYS)
+
+    lesson_base = Lesson.tutor_id == tutor_id
+    pay_base = and_(
+        Payment.tutor_id == tutor_id,
+        Payment.status == PaymentStatus.PAID,
+    )
+
+    active_cur = (
+        select(func.count(distinct(Lesson.student_id)))
+        .where(lesson_base, Lesson.starts_at >= cur_start, Lesson.starts_at < cur_end)
+        .scalar_subquery()
+    )
+    active_prev = (
+        select(func.count(distinct(Lesson.student_id)))
+        .where(lesson_base, Lesson.starts_at >= prev_start, Lesson.starts_at < prev_end)
+        .scalar_subquery()
+    )
+    week_cnt = (
+        select(func.count())
+        .where(lesson_base, Lesson.starts_at >= week_start, Lesson.starts_at < week_end)
+        .scalar_subquery()
+    )
+    forecast = (
+        select(func.coalesce(func.sum(Lesson.price), Decimal("0.00")))
+        .where(lesson_base, Lesson.starts_at >= now, Lesson.starts_at < cur_end)
+        .scalar_subquery()
+    )
+    income_cur = (
+        select(func.coalesce(func.sum(Payment.amount), Decimal("0.00")))
+        .where(pay_base, Payment.paid_date >= cur_start, Payment.paid_date < cur_end)
+        .scalar_subquery()
+    )
+    income_prev = (
+        select(func.coalesce(func.sum(Payment.amount), Decimal("0.00")))
+        .where(pay_base, Payment.paid_date >= prev_start, Payment.paid_date < prev_end)
+        .scalar_subquery()
+    )
+    red_zone = (
+        select(func.count(Student.id))
+        .where(
+            Student.tutor_id == tutor_id,
+            Student.status == StudentStatus.ACTIVE,
+            Student.date_of_last_study.is_not(None),
+            Student.date_of_last_study < red_cutoff,
+        )
+        .scalar_subquery()
+    )
+
+    dashboard = (
+        select(
+            active_cur.label("active_cur"),
+            active_prev.label("active_prev"),
+            week_cnt.label("week_cnt"),
+            forecast.label("forecast"),
+            income_cur.label("income_cur"),
+            income_prev.label("income_prev"),
+            red_zone.label("red_zone"),
+        )
+        .subquery("dashboard")
+    )
+
+    nearest = (
+        select(
+            Lesson.id.label("id"),
+            Lesson.student_id.label("student_id"),
+            Lesson.topic.label("topic"),
+            Lesson.starts_at.label("starts_at"),
+            Lesson.ends_at.label("ends_at"),
+            Lesson.price.label("price"),
+        )
+        .where(lesson_base, Lesson.ends_at > now)
+        .order_by(Lesson.starts_at.asc())
+        .limit(1)
+        .subquery("nearest")
+    )
+
+    stmt = (
+        select(
+            dashboard.c.active_cur,
+            dashboard.c.active_prev,
+            dashboard.c.week_cnt,
+            dashboard.c.forecast,
+            dashboard.c.income_cur,
+            dashboard.c.income_prev,
+            dashboard.c.red_zone,
+            nearest.c.id.label("nearest_id"),
+            nearest.c.student_id.label("nearest_student_id"),
+            nearest.c.topic.label("nearest_topic"),
+            nearest.c.starts_at.label("nearest_starts_at"),
+            nearest.c.ends_at.label("nearest_ends_at"),
+            nearest.c.price.label("nearest_price"),
+        )
+        .select_from(
+            dashboard.outerjoin(nearest, true())
+        )
+    )
+
+    r = (await db.execute(stmt)).one()
+
+    debtors = await get_debtors_summary(
+        db,
+        tutor_id=tutor_id,
+        overdue_days_threshold=overdue_days,
+        debt_threshold=debt_threshold,
+        now=now,
+    )
+
+    nearest_lesson = None
+    if r.nearest_id is not None:
+        starts = r.nearest_starts_at
+        ends = r.nearest_ends_at
+
+        nearest_lesson = NearestLessonItem(
+            id=r.nearest_id,
+            student_id=r.nearest_student_id,
+            topic=r.nearest_topic,
+            date=starts,
+            duration_minutes=int((ends - starts).total_seconds() // 60),
+            price=r.nearest_price,
+        )
+
+    prev, cur = r.active_prev, r.active_cur
+    return DashboardResponse(
+        students=StudentsSummary(
+            active_students_this_month=cur,
+            active_students_last_month=prev,
+            delta=cur - prev,
+            delta_pct=round((cur - prev) / prev * 100, 1) if prev else None,
+            red_zone_students=r.red_zone,
+        ),
+        lessons=LessonsSummary(
+            the_nearest_lesson=nearest_lesson,
+            this_week_lessons_count=r.week_cnt,
+        ),
+        income=PaymentSummary(
+            month_sum=r.income_cur,
+            income_dynamic=r.income_cur - r.income_prev,
+            revenue_forecast=r.forecast,
+        ),
+        debtors=debtors,
+    )
