@@ -1,8 +1,18 @@
 import asyncio
-
-from factories import add_lesson, get_lessons, lesson_passed, create_lesson, AMOUNT, get_charges, get_balances
 from decimal import Decimal
+
+from factories import (
+    AMOUNT,
+    add_lesson,
+    create_lesson,
+    get_balances,
+    get_charges,
+    get_lessons,
+    lesson_passed,
+)
+
 N = 12
+
 
 async def test_race_create_overlapping_lesson(session_factory, seeded):
     barrier = asyncio.Barrier(N)
@@ -21,6 +31,7 @@ async def test_race_create_overlapping_lesson(session_factory, seeded):
         lessons = await get_lessons(db, tutor_id, student_id)
         assert len(lessons) == 1
 
+
 async def test_race_lesson_passed(session_factory, seeded):
     async with session_factory() as db:
         tutor_id, student_id = seeded
@@ -36,5 +47,8 @@ async def test_race_lesson_passed(session_factory, seeded):
     assert results.count(False) == 9
 
     async with session_factory() as db:
-        assert await get_balances(db, tutor_id, student_id) == (Decimal("0.00"), -AMOUNT)
+        assert await get_balances(db, tutor_id, student_id) == (
+            Decimal("0.00"),
+            -AMOUNT,
+        )
         assert len(await get_charges(db, lesson_id)) == 1

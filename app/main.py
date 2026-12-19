@@ -1,15 +1,17 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+
+from app import exceptions as exc
+
 from .auth import router as auth_router
-from .routers.students import router as students_router
-from .routers.users import router as users_router
+from .pages.calendar import router as calendar_router
+from .pages.dashboard import router as dashboard_router
+from .routers.leads import router as leads_router
 from .routers.lessons import router as lessons_router
 from .routers.payments import router as payments_router
-from .routers.leads import router as leads_router
+from .routers.students import router as students_router
 from .routers.tasks import router as tasks_router
-from .pages.dashboard import router as dashboard_router
-from .pages.calendar import router as calendar_router
-from app import exceptions as exc
+from .routers.users import router as users_router
 
 app = FastAPI()
 app.include_router(auth_router, prefix="/auth", tags=["auth"])
@@ -22,11 +24,13 @@ app.include_router(tasks_router, prefix="/tasks", tags=["tasks"])
 app.include_router(dashboard_router, prefix="/dashboard", tags=["dashboard"])
 app.include_router(calendar_router, prefix="/calender", tags=["calender"])
 
+
 @app.get("/")
 async def root():
     return {"message": "Hello Worldsds"}
 
-# статус для каждой ошибки 
+
+# статус для каждой ошибки
 ERROR_STATUS: dict[type[exc.DomainError], int] = {
     exc.PaymentNotFoundError: 404,
     exc.LessonNotFoundError: 404,
@@ -45,10 +49,15 @@ ERROR_STATUS: dict[type[exc.DomainError], int] = {
     exc.LessonNotEditableError: 422,
 }
 
+
 def _make_handler(status_code: int):
-    async def handler(request: Request, error: exc.DomainError) -> JSONResponse: 
+    async def handler(request: Request, error: exc.DomainError) -> JSONResponse:
         return JSONResponse(status_code=status_code, content={"detail": str(error)})
-    return handler # типа ExceptionHandler
+
+    return handler  # типа ExceptionHandler
+
 
 for error_type, status_code in ERROR_STATUS.items():
-    app.add_exception_handler(error_type, _make_handler(status_code)) # принимает ExceptionHandler
+    app.add_exception_handler(
+        error_type, _make_handler(status_code)
+    )  # принимает ExceptionHandler

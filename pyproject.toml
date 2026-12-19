@@ -22,6 +22,7 @@ dependencies = [
     "sqlalchemy[asyncio]",
     "simplejson>=4.3.0",
     "mypy>=2.4.1",
+    "ruff>=0.17.8",
 ]
 
 [dependency-groups]
@@ -42,3 +43,6 @@ addopts = "-v"
 [tool.mypy]
 python_version = "3.14"
 ignore_missing_imports = true
+
+[tool.ruff.lint]
+extend-ignore = ["B008"]

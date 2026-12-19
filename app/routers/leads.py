@@ -1,21 +1,22 @@
 from decimal import Decimal
-from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth import get_current_user
+from ..cruds import leads as crud
 from ..database import get_db
 from ..models import StudentStatus, User
 from ..schemas.student import StudentCreate, StudentResponse
-from ..cruds import leads as crud
 
 router = APIRouter()
 
 
 @router.get("/", response_model=list[StudentResponse])
 async def get_leads(
-    stage: Optional[StudentStatus] = Query(
-        None, description="Filter by funnel stage: LEAD_BEFORE, LEAD_APPOINTED, LEAD_AFTER"
+    stage: StudentStatus | None = Query(
+        None,
+        description="Filter by funnel stage: LEAD_BEFORE, LEAD_APPOINTED, LEAD_AFTER",
     ),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -43,7 +44,9 @@ async def convert_lead(
 ):
     lead = await crud.get_lead(db, lead_id=lead_id, tutor_id=current_user.id)
     if not lead:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Lead not found in active pipeline")
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, "Lead not found in active pipeline"
+        )
 
     return await crud.convert_lead_to_student(
         db,
@@ -59,6 +62,8 @@ async def archive_lead(
 ):
     lead = await crud.get_lead(db, lead_id=lead_id, tutor_id=current_user.id)
     if not lead:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Lead not found in active pipeline")
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, "Lead not found in active pipeline"
+        )
 
     return await crud.archive_lead(db, lead=lead)

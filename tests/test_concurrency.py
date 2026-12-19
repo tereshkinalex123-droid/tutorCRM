@@ -1,11 +1,21 @@
-from factories import create_pending_payment, create_tutor_student, pay, AMOUNT, get_deposits, get_balances
 import asyncio
-from app.exceptions import PaymentNotPendingError
+
+from factories import (
+    AMOUNT,
+    create_pending_payment,
+    create_tutor_student,
+    get_balances,
+    get_deposits,
+    pay,
+)
+
 
 async def test_race_mark_paid(session_factory):
     async with session_factory() as db:
         tutor_id, student_id = await create_tutor_student(db)
-        payment_id = await create_pending_payment(db, tutor_id, student_id, amount=AMOUNT)
+        payment_id = await create_pending_payment(
+            db, tutor_id, student_id, amount=AMOUNT
+        )
 
     results = await asyncio.gather(
         *[pay(session_factory, payment_id) for _ in range(100)],

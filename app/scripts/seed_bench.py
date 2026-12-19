@@ -7,6 +7,7 @@
 --reset  пересоздаёт все таблицы (drop_all + create_all). Без него данные
          просто добавляются к существующим.
 """
+
 import argparse
 import asyncio
 import os
@@ -35,7 +36,7 @@ from app.models import (
 SEED = 42
 TUTORS = 20
 STUDENTS_PER_TUTOR = 30
-HEAVY_TUTOR_FACTOR = 3        # первый тьютор загружен в 3 раза сильнее
+HEAVY_TUTOR_FACTOR = 3  # первый тьютор загружен в 3 раза сильнее
 DAYS_BACK = 365
 DAYS_FORWARD = 365
 TASKS_PER_TUTOR = 1500
@@ -47,7 +48,7 @@ SUBJECTS = ["Math", "English", "Physics", "Chemistry", "Python"]
 
 def check_db_name(url: str) -> None:
     name = make_url(url).database or ""
-    if not (name.endswith("_bench") or name.endswith("_test")):
+    if not (name.endswith(("_bench", "_test"))):
         raise SystemExit(
             f"Отказ: база '{name}' не заканчивается на _bench или _test. "
             "Скрипт нельзя запускать на рабочей базе."
@@ -69,9 +70,11 @@ def build_lessons(
         max_per_day = 3 if weekend else 6
         if heavy:
             max_per_day *= HEAVY_TUTOR_FACTOR
-        n = min(rng.randint(0, max_per_day), 12)  # слотов в сутки всего 12 (08:00-19:00)
+        n = min(
+            rng.randint(0, max_per_day), 12
+        )  # слотов в сутки всего 12 (08:00-19:00)
         for hour in rng.sample(range(8, 20), n):
-            minutes = rng.choice([45, 60, 60])    # < 60 мин: пересечений не будет
+            minutes = rng.choice([45, 60, 60])  # < 60 мин: пересечений не будет
             start = datetime(day.year, day.month, day.day, hour, 0, tzinfo=tz)
             end = start + timedelta(minutes=minutes)
 
@@ -85,20 +88,23 @@ def build_lessons(
                 )[0]
 
             rows.append(
-                dict(
-                    tutor_id=tutor_id,
-                    student_id=rng.choice(student_ids),
-                    price=Decimal(rng.choice([15, 20, 25, 30])),
-                    starts_at=start,
-                    ends_at=end,
-                    topic=f"Topic {rng.randint(1, 200)}",
-                    type=LessonType.STUDENT,
-                    status=status,
-                )
+                {
+                    "tutor_id": tutor_id,
+                    "student_id": rng.choice(student_ids),
+                    "price": Decimal(rng.choice([15, 20, 25, 30])),
+                    "starts_at": start,
+                    "ends_at": end,
+                    "topic": f"Topic {rng.randint(1, 200)}",
+                    "type": LessonType.STUDENT,
+                    "status": status,
+                }
             )
     return rows
 
-def build_tasks(rng: random.Random, tutor_id: int, tz: ZoneInfo, today: date) -> list[dict]:
+
+def build_tasks(
+    rng: random.Random, tutor_id: int, tz: ZoneInfo, today: date
+) -> list[dict]:
     rows: list[dict] = []
     for i in range(TASKS_PER_TUTOR):
         offset = rng.randint(-DAYS_BACK, DAYS_FORWARD)
@@ -109,18 +115,20 @@ def build_tasks(rng: random.Random, tutor_id: int, tz: ZoneInfo, today: date) ->
         kind = rng.choices(["date", "due", "both", "none"], weights=[40, 25, 25, 10])[0]
         date_value = base if kind in ("date", "both") else None
         due_value = (
-            base + timedelta(days=rng.randint(0, 7)) if kind in ("due", "both") else None
+            base + timedelta(days=rng.randint(0, 7))
+            if kind in ("due", "both")
+            else None
         )
         rows.append(
-            dict(
-                tutor_id=tutor_id,
-                title=f"Task {i}",
-                description=None if rng.random() < 0.5 else "Some description",
-                priority=rng.choice(list(TaskPriority)),
-                date=date_value,
-                due_date=due_value,
-                is_completed=offset < 0 and rng.random() < 0.8,
-            )
+            {
+                "tutor_id": tutor_id,
+                "title": f"Task {i}",
+                "description": None if rng.random() < 0.5 else "Some description",
+                "priority": rng.choice(list(TaskPriority)),
+                "date": date_value,
+                "due_date": due_value,
+                "is_completed": offset < 0 and rng.random() < 0.8,
+            }
         )
     return rows
 
@@ -129,9 +137,11 @@ async def bulk_insert(session, model, rows: list[dict]) -> None:
     for i in range(0, len(rows), CHUNK):
         await session.execute(insert(model), rows[i : i + CHUNK])
 
+
 from dotenv import load_dotenv
 
 load_dotenv(override=True)
+
 
 async def main(reset: bool) -> None:
     url = os.environ.get("BENCH_DATABASE_URL")
@@ -193,7 +203,9 @@ async def main(reset: bool) -> None:
             total_students += len(students)
             total_lessons += len(lessons)
             total_tasks += len(tasks)
-            print(f"tutor {idx + 1}/{TUTORS}: lessons={len(lessons)}, tasks={len(tasks)}")
+            print(
+                f"tutor {idx + 1}/{TUTORS}: lessons={len(lessons)}, tasks={len(tasks)}"
+            )
 
         await session.commit()
 

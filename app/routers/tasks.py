@@ -1,19 +1,18 @@
-from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth import get_current_user
+from ..cruds import tasks as crud
 from ..database import get_db
 from ..models import User
 from ..schemas.task import TaskCreate, TaskResponse, TaskUpdate
-from ..cruds import tasks as crud
 
 router = APIRouter()
 
 
 @router.get("/", response_model=list[TaskResponse])
 async def get_tasks(
-    is_completed: Optional[bool] = Query(None, description="Filter by status"),
+    is_completed: bool | None = Query(None, description="Filter by status"),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -66,4 +65,3 @@ async def delete_task(
     if not task:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Task not found")
     await crud.delete_task(db, task=task)
-    return None

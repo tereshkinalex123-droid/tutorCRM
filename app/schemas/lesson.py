@@ -1,11 +1,12 @@
-from datetime import datetime, timezone
+from datetime import datetime
 from decimal import Decimal
-from typing import Optional, Self
-from pydantic import BaseModel, ConfigDict, Field
-
-from ..models import LessonType, LessonStatus
+from typing import Self
 from zoneinfo import ZoneInfo
-from pydantic import AwareDatetime, BaseModel, ConfigDict, model_validator
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+
+from ..models import LessonStatus, LessonType, Lesson
+
 
 class LessonBase(BaseModel):
     student_id: int
@@ -13,6 +14,7 @@ class LessonBase(BaseModel):
     type: LessonType = LessonType.STUDENT
     status: LessonStatus = LessonStatus.SCHEDULED
     price: Decimal = Field(Decimal("0.00"), ge=0)
+
 
 class LessonCreate(LessonBase):
     starts_at: AwareDatetime
@@ -26,12 +28,13 @@ class LessonCreate(LessonBase):
 
 
 class LessonUpdate(BaseModel):
-    starts_at: Optional[AwareDatetime] = None
-    ends_at: Optional[AwareDatetime] = None
-    topic: Optional[str] = Field(None, min_length=2, max_length=255)
-    type: Optional[LessonType] = None
-    status: Optional[LessonStatus] = None
-    price: Optional[Decimal] = Field(None, ge=0)
+    starts_at: AwareDatetime | None = None
+    ends_at: AwareDatetime | None = None
+    topic: str | None = Field(None, min_length=2, max_length=255)
+    type: LessonType | None = None
+    status: LessonStatus | None = None
+    price: Decimal | None = Field(None, ge=0)
+
 
 class LessonResponse(LessonBase):
     model_config = ConfigDict(from_attributes=True)
@@ -47,7 +50,9 @@ class LessonResponse(LessonBase):
     def from_model(cls, lesson: Lesson, tz_name: str) -> Self:
         tz = ZoneInfo(tz_name)
         obj = cls.model_validate(lesson)
-        return obj.model_copy(update={
-            "starts_at": obj.starts_at.astimezone(tz),
-            "ends_at": obj.ends_at.astimezone(tz),
-        })
+        return obj.model_copy(
+            update={
+                "starts_at": obj.starts_at.astimezone(tz),
+                "ends_at": obj.ends_at.astimezone(tz),
+            }
+        )

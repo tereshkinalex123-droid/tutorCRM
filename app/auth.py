@@ -1,51 +1,52 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
-from fastapi import Depends, HTTPException, status, APIRouter
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+
 import jwt
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jwt.exceptions import InvalidTokenError
 from pwdlib import PasswordHash
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from .config import settings
+from .cruds import users as crud
 from .database import get_db
 from .models import User
-from .config import settings
-from .schemas.user import Token, UserCreate, UserWithToken, UserResponse
-from .cruds import users as crud
-
+from .schemas.user import Token, UserCreate, UserResponse, UserWithToken
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 password_hash = PasswordHash.recommended()
 
+
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     return password_hash.verify(plain_password, hashed_password)
 
+
 def get_password_hash(password: str) -> str:
     return password_hash.hash(password)
+
 
 async def get_user(db: AsyncSession, login: str) -> User | None:
     result = await db.execute(select(User).where(User.login == login))
     return result.scalar_one_or_none()
 
-async def authenticate_user(
-    db: AsyncSession, login: str, password: str
-) -> User | None:
+
+async def authenticate_user(db: AsyncSession, login: str, password: str) -> User | None:
     user = await get_user(db, login)
     if not user or not verify_password(password, user.hashed_password):
         return None
     return user
 
-def create_access_token(
-    login: str
-) -> str:
+
+def create_access_token(login: str) -> str:
     to_encode: dict[str, str | int] = {"sub": login}
-    expire = datetime.now(timezone.utc) + timedelta(
-        minutes=settings.access_token_expire_minutes
-    )
+    expire = datetime.now(UTC) + timedelta(minutes=settings.access_token_expire_minutes)
 
     to_encode.update({"exp": int(expire.timestamp())})
     return jwt.encode(to_encode, settings.secret_key, algorithm=settings.algorithm)
+
 
 async def get_current_user(
     token: Annotated[str, Depends(oauth2_scheme)],
@@ -71,6 +72,7 @@ async def get_current_user(
 
 
 router = APIRouter()
+
 
 @router.post("/login", response_model=Token)
 async def login(

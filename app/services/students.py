@@ -1,7 +1,11 @@
-from app.models import StudentStatus
 from datetime import date
 
-def change_student_data(lesson_day: date, last_study: date | None, status: StudentStatus) -> dict:
+from app.models import StudentStatus
+
+
+def change_student_data(
+    lesson_day: date, last_study: date | None, status: StudentStatus
+) -> dict:
     data = {}
     if last_study is None or lesson_day > last_study:
         data["date_of_last_study"] = lesson_day

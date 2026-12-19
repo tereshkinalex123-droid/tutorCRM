@@ -1,4 +1,3 @@
-from typing import Optional
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -7,7 +6,7 @@ from ..schemas.task import TaskCreate, TaskUpdate
 
 
 async def get_all_tasks(
-    db: AsyncSession, tutor_id: int, is_completed: Optional[bool] = None
+    db: AsyncSession, tutor_id: int, is_completed: bool | None = None
 ) -> list[Task]:
     stmt = select(Task).where(Task.tutor_id == tutor_id)
     if is_completed is not None:
@@ -17,17 +16,13 @@ async def get_all_tasks(
     return list(result.scalars().all())
 
 
-async def get_task(
-    db: AsyncSession, task_id: int, tutor_id: int
-) -> Task | None:
+async def get_task(db: AsyncSession, task_id: int, tutor_id: int) -> Task | None:
     stmt = select(Task).where(Task.id == task_id, Task.tutor_id == tutor_id)
     result = await db.execute(stmt)
     return result.scalar_one_or_none()
 
 
-async def create_task(
-    db: AsyncSession, task_in: TaskCreate, tutor_id: int
-) -> Task:
+async def create_task(db: AsyncSession, task_in: TaskCreate, tutor_id: int) -> Task:
     task = Task(**task_in.model_dump(), tutor_id=tutor_id)
     db.add(task)
     await db.commit()
@@ -35,9 +30,7 @@ async def create_task(
     return task
 
 
-async def update_task(
-    db: AsyncSession, task: Task, task_in: TaskUpdate
-) -> Task:
+async def update_task(db: AsyncSession, task: Task, task_in: TaskUpdate) -> Task:
     update_data = task_in.model_dump(exclude_unset=True)
     for key, val in update_data.items():
         setattr(task, key, val)

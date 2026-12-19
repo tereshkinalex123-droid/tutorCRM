@@ -1,4 +1,3 @@
-
 """
 Наполнение рабочей БД демонстрационными данными для TutorCRM.
 
@@ -33,7 +32,6 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.config import settings
-
 from app.models import (
     Lesson,
     LessonStatus,
@@ -45,7 +43,6 @@ from app.models import (
     TaskPriority,
     User,
 )
-
 
 TUTOR_ID = 1
 SEED = 42
@@ -69,28 +66,22 @@ def build_lessons(
     rows = []
 
     # 28 прошедших и 12 будущих занятий.
-    past_days = [
-        today - timedelta(days=i)
-        for i in range(1, 46)
-    ]
+    past_days = [today - timedelta(days=i) for i in range(1, 46)]
 
-    future_days = [
-        today + timedelta(days=i)
-        for i in range(1, 46)
-    ]
+    future_days = [today + timedelta(days=i) for i in range(1, 46)]
 
-    selected_days = (
-        rng.sample(past_days, 28)
-        + rng.sample(future_days, 12)
-    )
+    selected_days = rng.sample(past_days, 28) + rng.sample(future_days, 12)
 
     for i, day in enumerate(selected_days):
         hour = rng.randint(8, 18)
         duration = rng.choice([45, 60])
 
         starts_at = datetime(
-            day.year, day.month, day.day,
-            hour, 0,
+            day.year,
+            day.month,
+            day.day,
+            hour,
+            0,
             tzinfo=tz,
         )
 
@@ -138,8 +129,11 @@ def build_tasks(
         day = today + timedelta(days=offset)
 
         base = datetime(
-            day.year, day.month, day.day,
-            rng.randint(8, 20), 0,
+            day.year,
+            day.month,
+            day.day,
+            rng.randint(8, 20),
+            0,
             tzinfo=tz,
         )
 
@@ -149,9 +143,7 @@ def build_tasks(
             weights=[40, 25, 25, 10],
         )[0]
 
-        date_value = (
-            base if kind in ("date", "both") else None
-        )
+        date_value = base if kind in ("date", "both") else None
 
         due_value = (
             base + timedelta(days=rng.randint(1, 7))
@@ -171,9 +163,7 @@ def build_tasks(
                 priority=rng.choice(list(TaskPriority)),
                 date=date_value,
                 due_date=due_value,
-                is_completed=(
-                    offset < 0 and rng.random() < 0.8
-                ),
+                is_completed=(offset < 0 and rng.random() < 0.8),
             )
         )
 
@@ -194,111 +184,106 @@ async def main() -> None:
     )
 
     try:
-        async with session_maker() as session:
-            async with session.begin():
+        async with session_maker() as session, session.begin():
+            # 1. Проверяем существование репетитора.
+            tutor = await session.scalar(select(User).where(User.id == TUTOR_ID))
 
-                # 1. Проверяем существование репетитора.
-                tutor = await session.scalar(
-                    select(User).where(User.id == TUTOR_ID)
+            if tutor is None:
+                raise RuntimeError(f"Пользователь с id={TUTOR_ID} не найден.")
+
+            # 2. Защита от повторного заполнения.
+            existing_student = await session.scalar(
+                select(Student.id)
+                .where(
+                    Student.tutor_id == TUTOR_ID,
+                    Student.name.like("DEMO Student %"),
                 )
+                .limit(1)
+            )
 
-                if tutor is None:
-                    raise RuntimeError(
-                        f"Пользователь с id={TUTOR_ID} не найден."
-                    )
-
-                # 2. Защита от повторного заполнения.
-                existing_student = await session.scalar(
-                    select(Student.id)
-                    .where(
-                        Student.tutor_id == TUTOR_ID,
-                        Student.name.like("DEMO Student %"),
-                    )
-                    .limit(1)
+            existing_lesson = await session.scalar(
+                select(Lesson.id)
+                .where(
+                    Lesson.tutor_id == TUTOR_ID,
+                    Lesson.topic.like("DEMO:%"),
                 )
+                .limit(1)
+            )
 
-                existing_lesson = await session.scalar(
-                    select(Lesson.id)
-                    .where(
-                        Lesson.tutor_id == TUTOR_ID,
-                        Lesson.topic.like("DEMO:%"),
-                    )
-                    .limit(1)
+            existing_task = await session.scalar(
+                select(Task.id)
+                .where(
+                    Task.tutor_id == TUTOR_ID,
+                    Task.title.like("DEMO Task %"),
                 )
+                .limit(1)
+            )
 
-                existing_task = await session.scalar(
-                    select(Task.id)
-                    .where(
-                        Task.tutor_id == TUTOR_ID,
-                        Task.title.like("DEMO Task %"),
-                    )
-                    .limit(1)
-                )
-
-                if any((
+            if any(
+                (
                     existing_student,
                     existing_lesson,
                     existing_task,
-                )):
-                    raise RuntimeError(
-                        "DEMO-данные уже существуют. "
-                        "Повторное заполнение отменено."
-                    )
-
-                # 3. Используем timezone репетитора.
-                tz = ZoneInfo(tutor.timezone or "UTC")
-                today = datetime.now(tz).date()
-
-                # 4. Создаём студентов.
-                students = [
-                    Student(
-                        tutor_id=TUTOR_ID,
-                        name=f"DEMO Student {i + 1}",
-                        subject=rng.choice(SUBJECTS),
-                        status=rng.choices(
-                            [
-                                StudentStatus.ACTIVE,
-                                StudentStatus.ARCHIVED,
-                            ],
-                            weights=[85, 15],
-                        )[0],
-                        tag=rng.choice(list(StudentTag)),
-                    )
-                    for i in range(STUDENTS_COUNT)
-                ]
-
-                session.add_all(students)
-                await session.flush()
-
-                student_ids = [student.id for student in students]
-
-                # 5. Создаём занятия.
-                lessons = build_lessons(
-                    rng,
-                    TUTOR_ID,
-                    student_ids,
-                    tz,
-                    today,
+                )
+            ):
+                raise RuntimeError(
+                    "DEMO-данные уже существуют. Повторное заполнение отменено."
                 )
 
-                session.add_all(lessons)
+            # 3. Используем timezone репетитора.
+            tz = ZoneInfo(tutor.timezone or "UTC")
+            today = datetime.now(tz).date()
 
-                # 6. Создаём задачи.
-                tasks = build_tasks(
-                    rng,
-                    TUTOR_ID,
-                    tz,
-                    today,
+            # 4. Создаём студентов.
+            students = [
+                Student(
+                    tutor_id=TUTOR_ID,
+                    name=f"DEMO Student {i + 1}",
+                    subject=rng.choice(SUBJECTS),
+                    status=rng.choices(
+                        [
+                            StudentStatus.ACTIVE,
+                            StudentStatus.ARCHIVED,
+                        ],
+                        weights=[85, 15],
+                    )[0],
+                    tag=rng.choice(list(StudentTag)),
                 )
+                for i in range(STUDENTS_COUNT)
+            ]
 
-                session.add_all(tasks)
+            session.add_all(students)
+            await session.flush()
 
-                print(
-                    f"Создано:\n"
-                    f"  Студентов: {len(students)}\n"
-                    f"  Занятий: {len(lessons)}\n"
-                    f"  Задач: {len(tasks)}"
-                )
+            student_ids = [student.id for student in students]
+
+            # 5. Создаём занятия.
+            lessons = build_lessons(
+                rng,
+                TUTOR_ID,
+                student_ids,
+                tz,
+                today,
+            )
+
+            session.add_all(lessons)
+
+            # 6. Создаём задачи.
+            tasks = build_tasks(
+                rng,
+                TUTOR_ID,
+                tz,
+                today,
+            )
+
+            session.add_all(tasks)
+
+            print(
+                f"Создано:\n"
+                f"  Студентов: {len(students)}\n"
+                f"  Занятий: {len(lessons)}\n"
+                f"  Задач: {len(tasks)}"
+            )
 
         print("DEMO-данные успешно добавлены.")
 
@@ -318,8 +303,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     if not args.confirm:
-        parser.error(
-            "Для запуска добавь флаг --confirm"
-        )
+        parser.error("Для запуска добавь флаг --confirm")
 
     asyncio.run(main())

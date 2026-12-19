@@ -1,19 +1,16 @@
-from typing import List
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth import get_current_user, get_password_hash
+from ..cruds import users as crud
 from ..database import get_db
 from ..models import User
 from ..schemas.user import UserResponse, UserUpdate
-from ..cruds import users as crud
-
 
 router = APIRouter(prefix="/users", tags=["users"])
 
 
-@router.get("", response_model=List[UserResponse])
+@router.get("", response_model=list[UserResponse])
 async def get_all_users(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -56,9 +53,7 @@ async def update_user(
         )
 
     hashed = (
-        get_password_hash(user_in.password)
-        if user_in.password is not None
-        else None
+        get_password_hash(user_in.password) if user_in.password is not None else None
     )
 
     return await crud.update_user(
@@ -81,4 +76,3 @@ async def delete_user(
             detail="User not found",
         )
     await crud.delete_user(db, user=user)
-    return None

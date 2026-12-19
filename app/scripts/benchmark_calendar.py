@@ -1,20 +1,19 @@
 # измерение времени работы круд функции для страницы календаря
 # по этапам за разные периоды
-   
+
 import asyncio
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from statistics import median
 from time import perf_counter
 
 from dotenv import load_dotenv
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import joinedload
 
 from app.models import Lesson, LessonStatus, Task
 from app.schemas.calendar import CalendarLessonEvent, CalendarTaskEvent
-from sqlalchemy.orm import joinedload
 
 load_dotenv()
 
@@ -25,20 +24,20 @@ REPEATS = 10
 
 PERIODS = {
     "DAY": (
-        datetime(2026, 10, 27, tzinfo=timezone.utc),
-        datetime(2026, 10, 28, tzinfo=timezone.utc),
+        datetime(2026, 10, 27, tzinfo=UTC),
+        datetime(2026, 10, 28, tzinfo=UTC),
     ),
     "WEEK": (
-        datetime(2026, 10, 27, tzinfo=timezone.utc),
-        datetime(2026, 11, 3, tzinfo=timezone.utc),
+        datetime(2026, 10, 27, tzinfo=UTC),
+        datetime(2026, 11, 3, tzinfo=UTC),
     ),
     "MONTH": (
-        datetime(2026, 10, 1, tzinfo=timezone.utc),
-        datetime(2026, 11, 1, tzinfo=timezone.utc),
+        datetime(2026, 10, 1, tzinfo=UTC),
+        datetime(2026, 11, 1, tzinfo=UTC),
     ),
     "YEAR": (
-        datetime(2026, 7, 1, tzinfo=timezone.utc),
-        datetime(2027, 7, 1, tzinfo=timezone.utc),
+        datetime(2026, 7, 1, tzinfo=UTC),
+        datetime(2027, 7, 1, tzinfo=UTC),
     ),
 }
 
@@ -52,7 +51,9 @@ def measure_mapping(func):
     elapsed = (perf_counter() - start) * 1000
     return result, elapsed
 
+
 from sqlalchemy import func
+
 
 async def benchmark_period(name, start_date, end_date):
     timings = {
@@ -78,9 +79,7 @@ async def benchmark_period(name, start_date, end_date):
                 .where(
                     Lesson.tutor_id == TUTOR_ID,
                     Lesson.status != LessonStatus.CANCELED,
-                    Lesson.during.op("&&")(
-                       func.tstzrange(start_date, end_date, "[)")
-                    )
+                    Lesson.during.op("&&")(func.tstzrange(start_date, end_date, "[)")),
                 )
                 .order_by(Lesson.starts_at.asc())
             )
@@ -88,9 +87,7 @@ async def benchmark_period(name, start_date, end_date):
             result_lessons = await db.execute(stmt_lessons)
             raw_lessons = result_lessons.scalars().all()
 
-            lessons_query_time = (
-                perf_counter() - query_start
-            ) * 1000
+            lessons_query_time = (perf_counter() - query_start) * 1000
 
             def map_lessons():
                 return [
@@ -111,9 +108,7 @@ async def benchmark_period(name, start_date, end_date):
                     for l in raw_lessons
                 ]
 
-            lesson_events, lessons_mapping_time = measure_mapping(
-                map_lessons
-            )
+            lesson_events, lessons_mapping_time = measure_mapping(map_lessons)
 
             query_start = perf_counter()
 
@@ -122,10 +117,8 @@ async def benchmark_period(name, start_date, end_date):
                 .where(
                     Task.tutor_id == TUTOR_ID,
                     or_(
-                        (Task.date >= start_date)
-                        & (Task.date <= end_date),
-                        (Task.due_date >= start_date)
-                        & (Task.due_date <= end_date),
+                        (Task.date >= start_date) & (Task.date <= end_date),
+                        (Task.due_date >= start_date) & (Task.due_date <= end_date),
                     ),
                 )
                 .order_by(Task.date.asc().nulls_last())
@@ -134,9 +127,7 @@ async def benchmark_period(name, start_date, end_date):
             result_tasks = await db.execute(stmt_tasks)
             raw_tasks = result_tasks.scalars().all()
 
-            tasks_query_time = (
-                perf_counter() - query_start
-            ) * 1000
+            tasks_query_time = (perf_counter() - query_start) * 1000
 
             def map_tasks():
                 return [
@@ -192,9 +183,7 @@ async def main():
     print(f"Repeats: {REPEATS}")
 
     if database != "tutorcrm_bench":
-        raise RuntimeError(
-            f"Wrong database: {database}. Expected tutorcrm_bench."
-        )
+        raise RuntimeError(f"Wrong database: {database}. Expected tutorcrm_bench.")
 
     for name, (start_date, end_date) in PERIODS.items():
         await benchmark_period(name, start_date, end_date)

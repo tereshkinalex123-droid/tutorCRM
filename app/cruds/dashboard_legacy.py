@@ -1,41 +1,43 @@
 # Замороженная версия (9 запросов) для замеров. В продакшн-коде не использовать.
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
-from typing import List, Tuple
+
 from sqlalchemy import distinct, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from ..models import Lesson, Payment, PaymentStatus, Student, StudentStatus
 from ..schemas.dashboard import (
-    StudentsSummary,
-    LessonsSummary,
-    PaymentSummary,
     DebtorStudentResponse,
+    LessonsSummary,
     NearestLessonItem,
+    PaymentSummary,
+    StudentsSummary,
 )
 
 RED_ZONE_AFTER_DAYS = 14
 
 
-def month_bounds(year: int, month: int) -> Tuple[datetime, datetime]:
-    start = datetime(year, month, 1, tzinfo=timezone.utc)
+def month_bounds(year: int, month: int) -> tuple[datetime, datetime]:
+    start = datetime(year, month, 1, tzinfo=UTC)
     end = (
-        datetime(year + 1, 1, 1, tzinfo=timezone.utc)
+        datetime(year + 1, 1, 1, tzinfo=UTC)
         if month == 12
-        else datetime(year, month + 1, 1, tzinfo=timezone.utc)
+        else datetime(year, month + 1, 1, tzinfo=UTC)
     )
     return start, end
 
 
-def prev_month(year: int, month: int) -> Tuple[int, int]:
+def prev_month(year: int, month: int) -> tuple[int, int]:
     return (year - 1, 12) if month == 1 else (year, month - 1)
 
 
-def week_bounds(now: datetime) -> Tuple[datetime, datetime]:
+def week_bounds(now: datetime) -> tuple[datetime, datetime]:
     start = now - timedelta(days=now.weekday())
     start = start.replace(hour=0, minute=0, second=0, microsecond=0)
     end = start + timedelta(days=7)
     return start, end
+
 
 # активные студенты + динамика + red zone
 async def get_students_summary(
@@ -76,14 +78,11 @@ async def get_students_summary(
     today = now.astimezone(ZoneInfo(tz_name)).date()
     cutoff = today - timedelta(days=RED_ZONE_AFTER_DAYS)
 
-    red_stmt = (
-        select(func.count(Student.id))
-        .where(
-            Student.tutor_id == tutor_id,
-            Student.status == StudentStatus.ACTIVE,
-            Student.date_of_last_study.is_not(None),
-            Student.date_of_last_study < cutoff,
-        )
+    red_stmt = select(func.count(Student.id)).where(
+        Student.tutor_id == tutor_id,
+        Student.status == StudentStatus.ACTIVE,
+        Student.date_of_last_study.is_not(None),
+        Student.date_of_last_study < cutoff,
     )
     red_zone = (await db.execute(red_stmt)).scalar_one()
 
@@ -96,7 +95,7 @@ async def get_students_summary(
     )
 
 
-#ближайший урок + количество уроков на неделе
+# ближайший урок + количество уроков на неделе
 async def get_lessons_summary(
     db: AsyncSession,
     tutor_id: int,
@@ -156,35 +155,28 @@ async def get_income_summary(
     p_year, p_month = prev_month(now.year, now.month)
     prev_start, prev_end = month_bounds(p_year, p_month)
 
-    stmt_cur = (
-        select(func.coalesce(func.sum(Payment.amount), Decimal("0.00")))
-        .where(
-            Payment.tutor_id == tutor_id,
-            Payment.status == PaymentStatus.PAID,
-            Payment.paid_date >= cur_start,
-            Payment.paid_date < cur_end,
-        )
+    stmt_cur = select(func.coalesce(func.sum(Payment.amount), Decimal("0.00"))).where(
+        Payment.tutor_id == tutor_id,
+        Payment.status == PaymentStatus.PAID,
+        Payment.paid_date >= cur_start,
+        Payment.paid_date < cur_end,
     )
     cur_income = (await db.execute(stmt_cur)).scalar_one()
 
-    stmt_prev = (
-        select(func.coalesce(func.sum(Payment.amount), Decimal("0.00")))
-        .where(
-            Payment.tutor_id == tutor_id,
-            Payment.status == PaymentStatus.PAID,
-            Payment.paid_date >= prev_start,
-            Payment.paid_date < prev_end,
-        )
+    stmt_prev = select(func.coalesce(func.sum(Payment.amount), Decimal("0.00"))).where(
+        Payment.tutor_id == tutor_id,
+        Payment.status == PaymentStatus.PAID,
+        Payment.paid_date >= prev_start,
+        Payment.paid_date < prev_end,
     )
     prev_income = (await db.execute(stmt_prev)).scalar_one()
 
-    stmt_forecast = (
-        select(func.coalesce(func.sum(Lesson.price), Decimal("0.00")))
-        .where(
-            Lesson.tutor_id == tutor_id,
-            Lesson.starts_at >= now,
-            Lesson.starts_at < cur_end,
-        )
+    stmt_forecast = select(
+        func.coalesce(func.sum(Lesson.price), Decimal("0.00"))
+    ).where(
+        Lesson.tutor_id == tutor_id,
+        Lesson.starts_at >= now,
+        Lesson.starts_at < cur_end,
     )
     forecast = (await db.execute(stmt_forecast)).scalar_one()
 
@@ -203,7 +195,7 @@ async def get_debtors_summary(
     debt_threshold: Decimal,
     now: datetime,
     tz_name: str = "UTC",
-) -> List[DebtorStudentResponse]:
+) -> list[DebtorStudentResponse]:
     today = now.astimezone(ZoneInfo(tz_name)).date()
     cutoff_date = today - timedelta(days=overdue_days_threshold)
 
@@ -230,16 +222,13 @@ async def get_debtors_summary(
 
     for s in students:
         days_passed = (
-            (today - s.date_of_last_study).days
-            if s.date_of_last_study
-            else None
+            (today - s.date_of_last_study).days if s.date_of_last_study else None
         )
 
         urgency = (
             "HIGH"
             if (
-                (days_passed is not None
-                 and days_passed > overdue_days_threshold * 2)
+                (days_passed is not None and days_passed > overdue_days_threshold * 2)
                 or s.balance <= high_urgency
             )
             else "MEDIUM"

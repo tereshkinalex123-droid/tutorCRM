@@ -1,8 +1,8 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import List, Tuple
 from zoneinfo import ZoneInfo
-from sqlalchemy import and_, distinct, func, or_, select, true.
+
+from sqlalchemy import and_, distinct, func, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import Lesson, Payment, PaymentStatus, Student, StudentStatus
@@ -18,21 +18,21 @@ from ..schemas.dashboard import (
 RED_ZONE_AFTER_DAYS = 14
 
 
-def month_bounds(year: int, month: int) -> Tuple[datetime, datetime]:
-    start = datetime(year, month, 1, tzinfo=timezone.utc)
+def month_bounds(year: int, month: int) -> tuple[datetime, datetime]:
+    start = datetime(year, month, 1, tzinfo=UTC)
     end = (
-        datetime(year + 1, 1, 1, tzinfo=timezone.utc)
+        datetime(year + 1, 1, 1, tzinfo=UTC)
         if month == 12
-        else datetime(year, month + 1, 1, tzinfo=timezone.utc)
+        else datetime(year, month + 1, 1, tzinfo=UTC)
     )
     return start, end
 
 
-def prev_month(year: int, month: int) -> Tuple[int, int]:
+def prev_month(year: int, month: int) -> tuple[int, int]:
     return (year - 1, 12) if month == 1 else (year, month - 1)
 
 
-def week_bounds(now: datetime) -> Tuple[datetime, datetime]:
+def week_bounds(now: datetime) -> tuple[datetime, datetime]:
     start = now - timedelta(days=now.weekday())
     start = start.replace(hour=0, minute=0, second=0, microsecond=0)
     end = start + timedelta(days=7)
@@ -46,7 +46,7 @@ async def get_debtors_summary(
     debt_threshold: Decimal,
     now: datetime,
     tz_name: str = "UTC",
-) -> List[DebtorStudentResponse]:
+) -> list[DebtorStudentResponse]:
     today = now.astimezone(ZoneInfo(tz_name)).date()
     cutoff_date = today - timedelta(days=overdue_days_threshold)
 
@@ -101,7 +101,7 @@ async def build_dashboard(
     overdue_days: int,
     debt_threshold: Decimal,
 ) -> DashboardResponse:
-    #2 запроса: все числа одним SELECT из скалярных подзапросов, плюс отдельный запрос со списком должников
+    # 2 запроса: все числа одним SELECT из скалярных подзапросов, плюс отдельный запрос со списком должников
     cur_start, cur_end = month_bounds(now.year, now.month)
     p_year, p_month = prev_month(now.year, now.month)
     prev_start, prev_end = month_bounds(p_year, p_month)
@@ -155,18 +155,15 @@ async def build_dashboard(
         .scalar_subquery()
     )
 
-    dashboard = (
-        select(
-            active_cur.label("active_cur"),
-            active_prev.label("active_prev"),
-            week_cnt.label("week_cnt"),
-            forecast.label("forecast"),
-            income_cur.label("income_cur"),
-            income_prev.label("income_prev"),
-            red_zone.label("red_zone"),
-        )
-        .subquery("dashboard")
-    )
+    dashboard = select(
+        active_cur.label("active_cur"),
+        active_prev.label("active_prev"),
+        week_cnt.label("week_cnt"),
+        forecast.label("forecast"),
+        income_cur.label("income_cur"),
+        income_prev.label("income_prev"),
+        red_zone.label("red_zone"),
+    ).subquery("dashboard")
 
     nearest = (
         select(
@@ -183,26 +180,21 @@ async def build_dashboard(
         .subquery("nearest")
     )
 
-    stmt = (
-        select(
-            dashboard.c.active_cur,
-            dashboard.c.active_prev,
-            dashboard.c.week_cnt,
-            dashboard.c.forecast,
-            dashboard.c.income_cur,
-            dashboard.c.income_prev,
-            dashboard.c.red_zone,
-            nearest.c.id.label("nearest_id"),
-            nearest.c.student_id.label("nearest_student_id"),
-            nearest.c.topic.label("nearest_topic"),
-            nearest.c.starts_at.label("nearest_starts_at"),
-            nearest.c.ends_at.label("nearest_ends_at"),
-            nearest.c.price.label("nearest_price"),
-        )
-        .select_from(
-            dashboard.outerjoin(nearest, true())
-        )
-    )
+    stmt = select(
+        dashboard.c.active_cur,
+        dashboard.c.active_prev,
+        dashboard.c.week_cnt,
+        dashboard.c.forecast,
+        dashboard.c.income_cur,
+        dashboard.c.income_prev,
+        dashboard.c.red_zone,
+        nearest.c.id.label("nearest_id"),
+        nearest.c.student_id.label("nearest_student_id"),
+        nearest.c.topic.label("nearest_topic"),
+        nearest.c.starts_at.label("nearest_starts_at"),
+        nearest.c.ends_at.label("nearest_ends_at"),
+        nearest.c.price.label("nearest_price"),
+    ).select_from(dashboard.outerjoin(nearest, true()))
 
     r = (await db.execute(stmt)).one()
 

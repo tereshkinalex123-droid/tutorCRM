@@ -1,15 +1,15 @@
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import and_, or_, select, text
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.cruds.students import get_student
 from app.cruds.users import get_user
 from app.exceptions import (
+    LessonNotEditableError,
     LessonOverlapError,
     LessonTimeError,
-    LessonNotEditableError,
     StudentNotFoundError,
 )
 from app.models import Lesson, LessonStatus, Student, User
@@ -17,9 +17,8 @@ from app.schemas.lesson import LessonCreate, LessonUpdate
 from app.services.students import change_student_data
 from app.transactions import get_money_service
 
-async def get_all_lessons(
-    db: AsyncSession, tutor_id: int
-) -> list[Lesson]:
+
+async def get_all_lessons(db: AsyncSession, tutor_id: int) -> list[Lesson]:
     result = await db.execute(
         select(Lesson)
         .join(Student, Student.id == Lesson.student_id)
@@ -27,9 +26,8 @@ async def get_all_lessons(
     )
     return list(result.scalars().all())
 
-async def get_student_lessons(
-    db: AsyncSession, tutor_id: int, student_id: int
-):
+
+async def get_student_lessons(db: AsyncSession, tutor_id: int, student_id: int):
     result = await db.execute(
         select(Lesson)
         .join(Student, Student.id == Lesson.student_id)
@@ -38,15 +36,15 @@ async def get_student_lessons(
 
     return list(result.scalars().all())
 
-async def get_lesson(
-    db: AsyncSession, lesson_id: int, tutor_id: int
-) -> Lesson | None:
+
+async def get_lesson(db: AsyncSession, lesson_id: int, tutor_id: int) -> Lesson | None:
     result = await db.execute(
         select(Lesson)
         .join(Student, Student.id == Lesson.student_id)
         .where(Lesson.id == lesson_id, Student.tutor_id == tutor_id)
     )
     return result.scalar_one_or_none()
+
 
 async def _flush_or_raise(db: AsyncSession) -> None:
     try:
@@ -59,16 +57,22 @@ async def _flush_or_raise(db: AsyncSession) -> None:
             raise LessonTimeError() from exc
         raise
 
+
 async def _apply_student_activity(
     db: AsyncSession, student: Student, tutor: User, lesson: Lesson
 ) -> None:
     lesson_day = lesson.starts_at.astimezone(ZoneInfo(tutor.timezone)).date()
-    changes = change_student_data(lesson_day, student.date_of_last_study, student.status)
+    changes = change_student_data(
+        lesson_day, student.date_of_last_study, student.status
+    )
     for key, val in changes.items():
         setattr(student, key, val)
     await _flush_or_raise(db)
 
-async def create_lesson(db: AsyncSession, lesson_in: LessonCreate, tutor: User) -> Lesson:
+
+async def create_lesson(
+    db: AsyncSession, lesson_in: LessonCreate, tutor: User
+) -> Lesson:
     student = await get_student(db, student_id=lesson_in.student_id, tutor_id=tutor.id)
     if student is None:
         raise StudentNotFoundError(lesson_in.student_id)
@@ -90,7 +94,9 @@ async def create_lesson(db: AsyncSession, lesson_in: LessonCreate, tutor: User) 
     return lesson
 
 
-async def update_lesson(db: AsyncSession, lesson: Lesson, lesson_in: LessonUpdate) -> Lesson:
+async def update_lesson(
+    db: AsyncSession, lesson: Lesson, lesson_in: LessonUpdate
+) -> Lesson:
     if lesson.status in (LessonStatus.COMPLETED, LessonStatus.CANCELED):
         raise LessonNotEditableError(lesson.id, lesson.status)
 
@@ -105,13 +111,16 @@ async def update_lesson(db: AsyncSession, lesson: Lesson, lesson_in: LessonUpdat
     await _flush_or_raise(db)
 
     if fl:
-        student = await get_student(db, student_id=lesson.student_id, tutor_id=lesson.tutor_id)
+        student = await get_student(
+            db, student_id=lesson.student_id, tutor_id=lesson.tutor_id
+        )
         if student is None:
             raise StudentNotFoundError(lesson.student_id)
         tutor = await get_user(db, lesson.tutor_id)
         await _apply_student_activity(db, student, tutor, lesson)
 
     return lesson
+
 
 async def delete_lesson(db: AsyncSession, lesson: Lesson) -> None:
     await db.delete(lesson)

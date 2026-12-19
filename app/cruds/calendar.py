@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import List
+
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -13,7 +13,7 @@ async def get_calendar_events(
     tutor_id: int,
     start_date: datetime,
     end_date: datetime,
-) -> tuple[List[CalendarLessonEvent], List[CalendarTaskEvent]]:
+) -> tuple[list[CalendarLessonEvent], list[CalendarTaskEvent]]:
     stmt_lessons = (
         select(Lesson)
         .options(selectinload(Lesson.student))

@@ -1,20 +1,21 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from typing import List
+
 from ..auth import get_current_user
+from ..cruds import students as crud
 from ..database import get_db
 from ..models import User
 from ..schemas.student import (
-    StudentResponse,
     StudentCreate,
     StudentDetailResponse,
+    StudentResponse,
     StudentUpdate,
 )
-from ..cruds import students as crud
 
 router = APIRouter()
 
-@router.get("/", response_model=List[StudentResponse])
+
+@router.get("/", response_model=list[StudentResponse])
 async def get_students(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -87,4 +88,3 @@ async def delete_student(
             detail="Student not found",
         )
     await crud.delete_student(db, student=student)
-    return None

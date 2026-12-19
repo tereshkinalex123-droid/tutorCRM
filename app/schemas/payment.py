@@ -1,9 +1,10 @@
-from datetime import datetime, timezone
+from datetime import datetime
 from decimal import Decimal
-from typing import Optional, Literal
-from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
+from typing import Literal
 
-from ..models import PaymentStatus, PaymentMethod
+from pydantic import BaseModel, ConfigDict, Field, field_serializer
+
+from ..models import PaymentMethod, PaymentStatus
 
 
 class PaymentBase(BaseModel):
@@ -12,8 +13,9 @@ class PaymentBase(BaseModel):
     amount: Decimal = Field(gt=0)
     status: PaymentStatus = PaymentStatus.PENDING
     method: PaymentMethod = PaymentMethod.CASH
-    lesson_id: Optional[int] = Field(None, gt=0)
+    lesson_id: int | None = Field(None, gt=0)
     # stripe_session_id: Optional[str] = Field(None, min_length=2, max_length=255)
+
 
 class PaymentCreate(PaymentBase):
     status: Literal[PaymentStatus.PENDING, PaymentStatus.PAID] = PaymentStatus.PENDING
@@ -31,6 +33,7 @@ class PaymentCreate(PaymentBase):
     #             raise ValueError(f"Invalid date format: {e}. Example: '2026-10-01 15:30'")
     #     return value
 
+
 # class PaymentUpdate(BaseModel):
 #     paid_date: Optional[datetime] = Field(None, description="Format: YYYY-MM-DD HH:MM (e.g., 2026-10-01 15:30)")
 #     amount: Optional[Decimal] = None
@@ -38,14 +41,15 @@ class PaymentCreate(PaymentBase):
 #     method: Optional[PaymentMethod] = None
 #     stripe_session_id: Optional[str] = Field(None, min_length=2, max_length=255)
 
+
 class PaymentResponse(PaymentBase):
     id: int
     tutor_id: int
     student_id: int
     created_at: datetime
     updated_at: datetime
-    paid_date: Optional[datetime] = None
-    lesson_id: Optional[int] = None
+    paid_date: datetime | None = None
+    lesson_id: int | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -54,8 +58,9 @@ class PaymentResponse(PaymentBase):
         if dt:
             return dt.strftime("%Y-%m-%d %H:%M")
         else:
-            return None 
-        
+            return None
+
+
 class PaymentLinkResponse(BaseModel):
     checkout_url: str
     session_id: str

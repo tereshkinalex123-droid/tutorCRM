@@ -1,15 +1,15 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+
 from ..models import Student
 from ..schemas.student import StudentCreate, StudentUpdate
 
 
 async def get_students(db: AsyncSession, tutor_id: int) -> list[Student]:
-    result = await db.execute(
-        select(Student).where(Student.tutor_id == tutor_id)
-    )
+    result = await db.execute(select(Student).where(Student.tutor_id == tutor_id))
     return list(result.scalars().all())
+
 
 async def get_student(
     db: AsyncSession, student_id: int, tutor_id: int
@@ -20,7 +20,8 @@ async def get_student(
             selectinload(Student.lessons),
             selectinload(Student.homeworks),
         )
-        .where(Student.id == student_id, Student.tutor_id == tutor_id))
+        .where(Student.id == student_id, Student.tutor_id == tutor_id)
+    )
     return result.scalar_one_or_none()
 
 

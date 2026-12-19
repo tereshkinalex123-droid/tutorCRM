@@ -1,4 +1,7 @@
+import asyncio
+import sys
 from logging.config import fileConfig
+from pathlib import Path
 
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
@@ -6,17 +9,12 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
 
-import asyncio
-import sys
-from pathlib import Path
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from app.config import settings  # noqa: E402
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
-import os
+
+from app.config import settings
 
 # from dotenv import load_dotenv
 
@@ -35,7 +33,8 @@ if config.config_file_name is not None:
 
 # add your model's MetaData object here
 # for 'autogenerate' support
-from app.models import BaseModel  # noqa: F401
+from app.models import BaseModel
+
 target_metadata = BaseModel.metadata
 
 # other values from the config, defined by the needs of env.py,

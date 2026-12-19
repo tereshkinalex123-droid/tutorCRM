@@ -1,17 +1,16 @@
-import pytest 
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
-from sqlalchemy.pool import NullPool
-from sqlalchemy.engine import URL
+import pytest
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import text
+from sqlalchemy.engine import URL
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
+from app.auth import get_current_user
 from app.config import settings
-from app.models import BaseModel, User
 from app.database import get_db
 from app.main import app
-from app.auth import get_current_user
-
-from tests.factories import  create_tutor_student
+from app.models import BaseModel, User
+from tests.factories import create_tutor_student
 
 TEST_DB_NAME = "crm_test"
 
@@ -26,9 +25,12 @@ TEST_DB_URL = URL.create(
 
 ADMIN_DB_URL = TEST_DB_URL.set(database="postgres")
 
+
 @pytest.fixture(scope="session", autouse=True)
 async def create_test_database():
-    admin_engine = create_async_engine(ADMIN_DB_URL, isolation_level="AUTOCOMMIT", poolclass=NullPool)
+    admin_engine = create_async_engine(
+        ADMIN_DB_URL, isolation_level="AUTOCOMMIT", poolclass=NullPool
+    )
     async with admin_engine.connect() as conn:
         await conn.execute(text(f'DROP DATABASE IF EXISTS "{TEST_DB_NAME}"'))
         await conn.execute(text(f'CREATE DATABASE "{TEST_DB_NAME}"'))
@@ -36,7 +38,9 @@ async def create_test_database():
 
     yield
 
-    admin_engine = create_async_engine(ADMIN_DB_URL, isolation_level="AUTOCOMMIT", poolclass=NullPool)
+    admin_engine = create_async_engine(
+        ADMIN_DB_URL, isolation_level="AUTOCOMMIT", poolclass=NullPool
+    )
     async with admin_engine.connect() as conn:
         await conn.execute(text(f'DROP DATABASE IF EXISTS "{TEST_DB_NAME}"'))
     await admin_engine.dispose()
@@ -46,7 +50,7 @@ async def create_test_database():
 async def session_factory(create_test_database):
     engine = create_async_engine(TEST_DB_URL, poolclass=NullPool)
 
-    async with engine.connect() as conn:                 
+    async with engine.connect() as conn:
         db_name = (await conn.execute(text("SELECT current_database()"))).scalar_one()
     assert db_name == TEST_DB_NAME, f"Опасно: подключены к {db_name}"
 
@@ -61,11 +65,13 @@ async def session_factory(create_test_database):
         await conn.run_sync(BaseModel.metadata.drop_all)
     await engine.dispose()
 
+
 @pytest.fixture
 async def seeded(session_factory):
     async with session_factory() as db:
         tutor_id, student_id = await create_tutor_student(db)
     return tutor_id, student_id
+
 
 @pytest.fixture
 async def client(session_factory, seeded):
@@ -82,7 +88,9 @@ async def client(session_factory, seeded):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_current_user] = override_current_user
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
         yield ac
 
     app.dependency_overrides.clear()

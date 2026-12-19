@@ -1,6 +1,5 @@
-from datetime import datetime, timezone
-from decimal import Decimal
-from typing import Optional
+from datetime import UTC, datetime
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -10,7 +9,6 @@ from ..models import (
 )
 from ..schemas.student import StudentCreate
 
-
 LEAD_STATUSES = [
     StudentStatus.LEAD_BEFORE,
     StudentStatus.LEAD_APPOINTED,
@@ -19,7 +17,7 @@ LEAD_STATUSES = [
 
 
 async def get_all_leads(
-    db: AsyncSession, tutor_id: int, status_filter: Optional[StudentStatus] = None
+    db: AsyncSession, tutor_id: int, status_filter: StudentStatus | None = None
 ) -> list[Student]:
     stmt = select(Student).where(
         Student.tutor_id == tutor_id,
@@ -33,9 +31,7 @@ async def get_all_leads(
     return list(result.scalars().all())
 
 
-async def get_lead(
-    db: AsyncSession, lead_id: int, tutor_id: int
-) -> Student | None:
+async def get_lead(db: AsyncSession, lead_id: int, tutor_id: int) -> Student | None:
     stmt = select(Student).where(
         Student.id == lead_id,
         Student.tutor_id == tutor_id,
@@ -67,16 +63,14 @@ async def convert_lead_to_student(
     lead: Student,
 ) -> Student:
     lead.status = StudentStatus.ACTIVE
-    lead.date_of_join = datetime.now(timezone.utc).date()
+    lead.date_of_join = datetime.now(UTC).date()
 
     await db.commit()
     await db.refresh(lead)
     return lead
 
 
-async def archive_lead(
-    db: AsyncSession, lead: Student
-) -> Student:
+async def archive_lead(db: AsyncSession, lead: Student) -> Student:
     lead.status = StudentStatus.ARCHIVED
     await db.commit()
     await db.refresh(lead)

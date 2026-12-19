@@ -1,14 +1,32 @@
-from datetime import datetime, timezone
-from fastapi.params import Depends
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update
+from datetime import UTC, datetime
 from typing import Annotated
+
+from fastapi.params import Depends
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from .cruds.students import get_student
 from .cruds.users import get_user
-from .models import BalanceTransaction, Payment, User, Student, TransactionType, LessonStatus, Lesson
-from .schemas.payment import PaymentStatus
 from .database import get_db
-from .exceptions import PaymentNotPendingError, StudentNotFoundError, LessonNotFoundError, TutorNotFoundError, LessonAlreadyCompletedError, LessonCanceledError
+from .exceptions import (
+    LessonAlreadyCompletedError,
+    LessonCanceledError,
+    LessonNotFoundError,
+    PaymentNotPendingError,
+    StudentNotFoundError,
+    TutorNotFoundError,
+)
+from .models import (
+    BalanceTransaction,
+    Lesson,
+    LessonStatus,
+    Payment,
+    Student,
+    TransactionType,
+    User,
+)
+from .schemas.payment import PaymentStatus
+
 
 async def _get_lesson_for_update(
     db: AsyncSession, lesson_id: int, tutor_id: int
@@ -22,13 +40,15 @@ async def _get_lesson_for_update(
     )
     return result.scalar_one_or_none()
 
-class MoneyService:
 
+class MoneyService:
     def __init__(self, db: AsyncSession):
         self._db = db
 
     async def lesson_passed(self, lesson_id: int, tutor_id: int):
-        lesson = await _get_lesson_for_update(self._db, lesson_id, tutor_id)  # FOR UPDATE + populate_existing
+        lesson = await _get_lesson_for_update(
+            self._db, lesson_id, tutor_id
+        )  # FOR UPDATE + populate_existing
         if not lesson:
             raise LessonNotFoundError(lesson_id)
         if lesson.status == LessonStatus.COMPLETED:
@@ -42,22 +62,26 @@ class MoneyService:
             .where(Student.id == lesson.student_id)
             .values(balance=Student.balance - lesson.price)
         )
-        self._db.add(BalanceTransaction(
-            amount=lesson.price,
-            type=TransactionType.LESSON_CHARGE,
-            student_id=lesson.student_id,
-            tutor_id=tutor_id,
-            lesson_id=lesson.id,
-            description=f"Lesson charge: {lesson.topic}",
-        ))
+        self._db.add(
+            BalanceTransaction(
+                amount=lesson.price,
+                type=TransactionType.LESSON_CHARGE,
+                student_id=lesson.student_id,
+                tutor_id=tutor_id,
+                lesson_id=lesson.id,
+                description=f"Lesson charge: {lesson.topic}",
+            )
+        )
         await self._db.flush()
-    
-    async def change_balances(self, db: AsyncSession, amount:int, student_id: int,  tutor_id: int):
+
+    async def change_balances(
+        self, db: AsyncSession, amount: int, student_id: int, tutor_id: int
+    ):
         tutor = await get_user(db, user_id=tutor_id)
         if not tutor:
             raise TutorNotFoundError(tutor_id)
 
-        student = await get_student(self._db, student_id,  tutor_id)
+        student = await get_student(self._db, student_id, tutor_id)
         if not student:
             raise StudentNotFoundError(student_id)
 
@@ -78,13 +102,20 @@ class MoneyService:
             return False
         if payment.status != PaymentStatus.PENDING:
             raise PaymentNotPendingError(payment.status.value)
-        
-        payment.status = PaymentStatus.PAID
-        payment.paid_date = datetime.now(timezone.utc)
 
-        await self._db.execute(update(User).where(User.id == payment.tutor_id).values(balance=User.balance + payment.amount))
+        payment.status = PaymentStatus.PAID
+        payment.paid_date = datetime.now(UTC)
+
         await self._db.execute(
-            update(Student).where(Student.id == payment.student_id).values(balance=Student.balance + payment.amount))
+            update(User)
+            .where(User.id == payment.tutor_id)
+            .values(balance=User.balance + payment.amount)
+        )
+        await self._db.execute(
+            update(Student)
+            .where(Student.id == payment.student_id)
+            .values(balance=Student.balance + payment.amount)
+        )
 
         tx = BalanceTransaction(
             amount=payment.amount,
@@ -97,7 +128,9 @@ class MoneyService:
         self._db.add(tx)
         return True
 
+
 DBSession = Annotated[AsyncSession, Depends(get_db)]
+
 
 async def get_money_service(db: DBSession) -> MoneyService:
     return MoneyService(db)

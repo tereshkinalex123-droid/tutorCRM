@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import List, Optional
-from pydantic import BaseModel, ConfigDict, Field
+
+from pydantic import BaseModel, ConfigDict
 
 
 class CalendarLessonEvent(BaseModel):
@@ -14,7 +14,7 @@ class CalendarLessonEvent(BaseModel):
     duration_minutes: int
     price: Decimal
     type: str  # student or lead
-    status: str #SCHEDULED, COMPLETED, or CANCELED
+    status: str  # SCHEDULED, COMPLETED, or CANCELED
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -22,9 +22,9 @@ class CalendarLessonEvent(BaseModel):
 class CalendarTaskEvent(BaseModel):
     id: int
     title: str
-    description: Optional[str] = None
-    date: Optional[datetime] = None
-    due_date: Optional[datetime] = None
+    description: str | None = None
+    date: datetime | None = None
+    due_date: datetime | None = None
     priority: str
     is_completed: bool
 
@@ -32,7 +32,7 @@ class CalendarTaskEvent(BaseModel):
 
 
 class CalendarFeedResponse(BaseModel):
-    lessons: List[CalendarLessonEvent] = []
-    tasks: List[CalendarTaskEvent] = []
+    lessons: list[CalendarLessonEvent] = []
+    tasks: list[CalendarTaskEvent] = []
 
     model_config = ConfigDict(from_attributes=True)

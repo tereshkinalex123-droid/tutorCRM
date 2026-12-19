@@ -4,19 +4,20 @@
     uv run python -m app.scripts.benchmark_dashboard --explain [--variant old|new]
 прежняя версия: 9 запросов, new: 2 запроса.
 """
+
 import argparse
 import asyncio
 import os
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from statistics import median
 from time import perf_counter
 
 from dotenv import load_dotenv
 from sqlalchemy import event, func, select, text
-from sqlalchemy.orm import Session
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.orm import Session
 from sqlalchemy.sql import Select
 
 from app.cruds import dashboard as crud
@@ -40,17 +41,20 @@ state = {
 engine = create_async_engine(DATABASE_URL, echo=False)
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
-# трекаем количество запросов и время полного воркфлоу 
+
+# трекаем количество запросов и время полного воркфлоу
 @event.listens_for(engine.sync_engine, "before_cursor_execute")
 def before_execute(conn, cursor, statement, parameters, context, executemany):
     state["queries"] += 1
     context._benchmark_started_at = perf_counter()
+
 
 @event.listens_for(engine.sync_engine, "after_cursor_execute")
 def after_execute(conn, cursor, statement, parameters, context, executemany):
     started = getattr(context, "_benchmark_started_at", None)
     if started is not None:
         state["db_ms"] += (perf_counter() - started) * 1000
+
 
 # определяем, какие из запросов SELECT
 @event.listens_for(Session, "do_orm_execute")
@@ -62,23 +66,34 @@ def capture_statements(execute_state):
         if isinstance(stmt, Select):
             captured.append(stmt)
 
+
 # запросы для измерения с выбором старой и новой версий
 def make_calls(variant: str, tutor_id: int, now: datetime) -> dict:
     if variant == "new":
         return {
             "TOTAL": lambda db: crud.build_dashboard(
-                db, tutor_id=tutor_id, now=now,
-                overdue_days=OVERDUE_DAYS, debt_threshold=DEBT_THRESHOLD,
+                db,
+                tutor_id=tutor_id,
+                now=now,
+                overdue_days=OVERDUE_DAYS,
+                debt_threshold=DEBT_THRESHOLD,
             ),
         }
 
     blocks = {
-        "students": lambda db: legacy.get_students_summary(db, tutor_id=tutor_id, now=now),
-        "lessons": lambda db: legacy.get_lessons_summary(db, tutor_id=tutor_id, now=now),
+        "students": lambda db: legacy.get_students_summary(
+            db, tutor_id=tutor_id, now=now
+        ),
+        "lessons": lambda db: legacy.get_lessons_summary(
+            db, tutor_id=tutor_id, now=now
+        ),
         "income": lambda db: legacy.get_income_summary(db, tutor_id=tutor_id, now=now),
         "debtors": lambda db: legacy.get_debtors_summary(
-            db, tutor_id=tutor_id, overdue_days_threshold=OVERDUE_DAYS,
-            debt_threshold=DEBT_THRESHOLD, now=now,
+            db,
+            tutor_id=tutor_id,
+            overdue_days_threshold=OVERDUE_DAYS,
+            debt_threshold=DEBT_THRESHOLD,
+            now=now,
         ),
     }
 
@@ -87,6 +102,7 @@ def make_calls(variant: str, tutor_id: int, now: datetime) -> dict:
             await fn(db)
 
     return {**blocks, "TOTAL": total}
+
 
 async def timed(fn):
     async with SessionLocal() as db:
@@ -98,6 +114,7 @@ async def timed(fn):
         total_ms = (perf_counter() - start) * 1000
 
         return total_ms, state["db_ms"], state["queries"]
+
 
 async def print_sizes(tutor_id: int) -> None:
     async with SessionLocal() as db:
@@ -118,9 +135,10 @@ async def print_sizes(tutor_id: int) -> None:
 
     print(f"tutor {tutor_id}: {out}")
 
+
 # вывод без explain
 async def benchmark_tutor(tutor_id: int, variant: str) -> None:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     scenarios = make_calls(variant, tutor_id, now)
 
     print(f"\n{'=' * 60}")
@@ -157,6 +175,7 @@ async def benchmark_tutor(tutor_id: int, variant: str) -> None:
             f"{med_total - med_db:8.3f}"
         )
 
+
 async def explain_stmt(db, label: str, stmt, repeats: int = 5) -> None:
     sql = str(
         stmt.compile(
@@ -166,9 +185,7 @@ async def explain_stmt(db, label: str, stmt, repeats: int = 5) -> None:
     )
 
     async def run() -> str:
-        result = await db.execute(
-            text(f"EXPLAIN (ANALYZE, BUFFERS) {sql}")
-        )
+        result = await db.execute(text(f"EXPLAIN (ANALYZE, BUFFERS) {sql}"))
         return "\n".join(row[0] for row in result.all())
 
     await run()  # прогрев
@@ -192,12 +209,13 @@ async def explain_stmt(db, label: str, stmt, repeats: int = 5) -> None:
     print(f"\n--- {label} | median={med:.3f} ms ---")
     print(plan)
 
+
 # вывод с explain
 async def explain_tutor(tutor_id: int, variant: str) -> None:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     scenarios = make_calls(variant, tutor_id, now)
     if len(scenarios) > 1:
-        scenarios.pop("TOTAL") 
+        scenarios.pop("TOTAL")
 
     print(f"\n{'#' * 60}")
     print(f"EXPLAIN, tutor {tutor_id}, variant {variant}")
@@ -220,6 +238,7 @@ async def explain_tutor(tutor_id: int, variant: str) -> None:
             for i, stmt in enumerate(captured, 1):
                 await explain_stmt(db, f"{name} #{i}", stmt)
 
+
 async def main(explain: bool, variant: str) -> None:
     try:
         async with engine.connect() as conn:
@@ -228,9 +247,7 @@ async def main(explain: bool, variant: str) -> None:
             ).scalar_one()
 
         if database != "tutorcrm_bench":
-            raise RuntimeError(
-                f"Wrong database: {database}. Expected tutorcrm_bench."
-            )
+            raise RuntimeError(f"Wrong database: {database}. Expected tutorcrm_bench.")
 
         for tutor_id in TUTOR_IDS:
             if explain:

@@ -1,24 +1,23 @@
-# выводит время выполнения и плана запроса к БД для получения 
-# уроков и задач за день / неделю / месяц / год    
+# выводит время выполнения и плана запроса к БД для получения
+# уроков и задач за день / неделю / месяц / год
 
 import asyncio
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from dotenv import load_dotenv
-from sqlalchemy import select, text, or_
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import (
-    create_async_engine,
     AsyncSession,
     async_sessionmaker,
+    create_async_engine,
 )
 
-from app.models import Lesson, Task, LessonStatus
-
+from app.models import Lesson, LessonStatus, Task
 
 BENCH_TUTOR_ID = 1
 
-BASE_DATE = datetime(2026, 10, 27, tzinfo=timezone.utc)
+BASE_DATE = datetime(2026, 10, 27, tzinfo=UTC)
 
 PERIODS = {
     "DAY": (
@@ -30,12 +29,12 @@ PERIODS = {
         BASE_DATE + timedelta(days=7),
     ),
     "MONTH": (
-        datetime(2026, 10, 1, tzinfo=timezone.utc),
-        datetime(2026, 11, 1, tzinfo=timezone.utc),
+        datetime(2026, 10, 1, tzinfo=UTC),
+        datetime(2026, 11, 1, tzinfo=UTC),
     ),
     "YEAR": (
-        datetime(2026, 7, 1, tzinfo=timezone.utc),
-        datetime(2027, 7, 1, tzinfo=timezone.utc),
+        datetime(2026, 7, 1, tzinfo=UTC),
+        datetime(2027, 7, 1, tzinfo=UTC),
     ),
 }
 
@@ -51,8 +50,8 @@ async_session = async_sessionmaker(
     expire_on_commit=False,
 )
 
-from sqlalchemy import func
-from sqlalchemy import case
+from sqlalchemy import case, func
+
 from app.models import TaskPriority
 
 priority_order = case(
@@ -68,26 +67,21 @@ def build_queries(start_date, end_date):
         .where(
             Lesson.tutor_id == BENCH_TUTOR_ID,
             Lesson.status != LessonStatus.CANCELED,
-            Lesson.during.op("&&")(
-                func.tstzrange(start_date, end_date, "[)")
-            ),
+            Lesson.during.op("&&")(func.tstzrange(start_date, end_date, "[)")),
         )
         .order_by(Lesson.starts_at.asc())
     )
 
     stmt_tasks = (
         select(Task)
-        .where(
-            Task.tutor_id == BENCH_TUTOR_ID,
-            Task.is_completed == False
-        )
+        .where(Task.tutor_id == BENCH_TUTOR_ID, Task.is_completed == False)
         .order_by(
             Task.date.asc().nulls_last(),
             Task.due_date.asc().nulls_last(),
             priority_order,
         )
     )
-    
+
     return stmt_lessons, stmt_tasks
 
 

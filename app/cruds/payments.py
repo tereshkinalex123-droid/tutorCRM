@@ -1,20 +1,17 @@
-from typing import Optional
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import (
-    BalanceTransaction,
     Payment,
     PaymentStatus,
-    Student,
-    TransactionType,
     User,
 )
-from ..schemas.payment import PaymentCreate #PaymentUpdate
+from ..schemas.payment import PaymentCreate  # PaymentUpdate
 from ..transactions import MoneyService
 
+
 async def get_all_payments(
-    db: AsyncSession, tutor_id: int, student_id: Optional[int] = None
+    db: AsyncSession, tutor_id: int, student_id: int | None = None
 ) -> list[Payment]:
     stmt = select(Payment).where(Payment.tutor_id == tutor_id)
     if student_id:
@@ -23,43 +20,47 @@ async def get_all_payments(
     result = await db.execute(stmt)
     return list(result.scalars().all())
 
+
 async def get_payment_via_lesson_id(
     db: AsyncSession, lesson_id: int, tutor_id: int
 ) -> Payment | None:
     stmt = select(Payment).where(
         Payment.tutor_id == tutor_id,
         Payment.lesson_id == lesson_id,
-        Payment.status.in_([PaymentStatus.PENDING, PaymentStatus.PAID])
+        Payment.status.in_([PaymentStatus.PENDING, PaymentStatus.PAID]),
     )
     result = await db.execute(stmt)
     return result.scalar_one_or_none()
 
+
 async def get_payment_via_id(
     db: AsyncSession, payment_id: int, tutor_id: int
 ) -> Payment | None:
-    stmt = select(Payment).where(
-        Payment.id == payment_id, Payment.tutor_id == tutor_id
-    )
+    stmt = select(Payment).where(Payment.id == payment_id, Payment.tutor_id == tutor_id)
     result = await db.execute(stmt)
     return result.scalar_one_or_none()
+
 
 async def get_payment_via_stripe_id(
     db: AsyncSession, stripe_session_id
 ) -> Payment | None:
     res = await db.execute(
-        select(Payment)
-        .where(Payment.stripe_session_id == stripe_session_id)
+        select(Payment).where(Payment.stripe_session_id == stripe_session_id)
     )
     return res.scalar_one_or_none()
 
+
 async def create_payment(
-    db: AsyncSession, payment_in: PaymentCreate, current_user: User, money_service: MoneyService
+    db: AsyncSession,
+    payment_in: PaymentCreate,
+    current_user: User,
+    money_service: MoneyService,
 ) -> Payment:
 
     payment = Payment(**payment_in.model_dump(), tutor_id=current_user.id)
     intention = payment.status
     payment.status = PaymentStatus.PENDING
-    
+
     db.add(payment)
     await db.flush()
 
@@ -69,6 +70,7 @@ async def create_payment(
     await db.commit()
     await db.refresh(payment)
     return payment
+
 
 # async def update_payment(
 #     db: AsyncSession, payment: Payment, payment_in: PaymentUpdate, current_user: User
