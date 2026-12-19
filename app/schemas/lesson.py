@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
-from ..models import LessonStatus, LessonType, Lesson
+from ..models import Lesson, LessonStatus, LessonType
 
 
 class LessonBase(BaseModel):

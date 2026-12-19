@@ -62,6 +62,7 @@ async def main(tutor_id: int, path: str, mode: str) -> None:
     await engine.dispose()
 
     payload = response.model_dump(mode="json")
+    # Local benchmark script: small synchronous file write is acceptable here.
     with open(path, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2, default=str)
     print(f"Записано: {path} ({mode}), должников: {len(response.debtors)}")

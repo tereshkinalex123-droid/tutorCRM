@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..auth import get_password_hash
 from ..models import User
 from ..schemas.user import UserUpdate
 
@@ -38,15 +39,26 @@ async def create_user(
     return new_user
 
 
+
 async def update_user(
     db: AsyncSession,
     user: User,
     user_in: UserUpdate,
 ) -> User:
-    for key, val in user_in.model_dump(exclude_unset=True).items():
-        setattr(user, key, val)
+    update_data = user_in.model_dump(
+        exclude_unset=True,
+        exclude={"password"},
+    )
+
+    for key, value in update_data.items():
+        setattr(user, key, value)
+
+    if user_in.password is not None:
+        user.hashed_password = get_password_hash(user_in.password)
+
     await db.commit()
     await db.refresh(user)
+
     return user
 
 

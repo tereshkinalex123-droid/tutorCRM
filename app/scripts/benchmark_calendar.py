@@ -79,7 +79,9 @@ async def benchmark_period(name, start_date, end_date):
                 .where(
                     Lesson.tutor_id == TUTOR_ID,
                     Lesson.status != LessonStatus.CANCELED,
-                    Lesson.during.op("&&")(func.tstzrange(start_date, end_date, "[)")),
+                    Lesson.during.op("&&")(
+                        func.tstzrange(start_date, end_date, "[)")
+                    ),
                 )
                 .order_by(Lesson.starts_at.asc())
             )
@@ -89,7 +91,7 @@ async def benchmark_period(name, start_date, end_date):
 
             lessons_query_time = (perf_counter() - query_start) * 1000
 
-            def map_lessons():
+            def map_lessons(raw_lessons=raw_lessons):
                 return [
                     CalendarLessonEvent(
                         id=l.id,
@@ -129,7 +131,7 @@ async def benchmark_period(name, start_date, end_date):
 
             tasks_query_time = (perf_counter() - query_start) * 1000
 
-            def map_tasks():
+            def map_tasks(raw_tasks=raw_tasks):
                 return [
                     CalendarTaskEvent(
                         id=t.id,
