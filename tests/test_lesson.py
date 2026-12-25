@@ -1,7 +1,7 @@
 import asyncio
 from decimal import Decimal
 
-from factories import (
+from .factories import (
     AMOUNT,
     add_lesson,
     create_lesson,

@@ -4,14 +4,15 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
-from factories import (
+
+from app.models import PaymentMethod, PaymentStatus
+
+from .factories import (
     AMOUNT,
     add_payment,
     create_lesson,
     payments_of_lesson,
 )
-
-from app.models import PaymentMethod, PaymentStatus
 
 
 @pytest.fixture

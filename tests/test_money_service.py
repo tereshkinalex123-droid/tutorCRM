@@ -1,7 +1,10 @@
 from decimal import Decimal
 
 import pytest
-from factories import (
+
+from app.exceptions import PaymentNotPendingError
+from app.models import Payment, PaymentStatus, TransactionType
+from tests.factories import (
     AMOUNT,
     create_pending_payment,
     create_tutor_student,
@@ -9,9 +12,6 @@ from factories import (
     get_deposits,
     pay,
 )
-
-from app.exceptions import PaymentNotPendingError
-from app.models import Payment, PaymentStatus, TransactionType
 
 
 async def test_mark_paid_credits_balances(session_factory):

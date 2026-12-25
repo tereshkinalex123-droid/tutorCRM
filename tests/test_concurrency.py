@@ -1,6 +1,6 @@
 import asyncio
 
-from factories import (
+from tests.factories import (
     AMOUNT,
     create_pending_payment,
     create_tutor_student,

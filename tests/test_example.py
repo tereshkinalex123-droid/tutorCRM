@@ -1,6 +1,6 @@
-from factories import create_pending_payment, create_tutor_student
-
 from app.models import Payment, PaymentStatus
+
+from .factories import create_pending_payment, create_tutor_student
 
 
 async def test_session_factory(session_factory):
