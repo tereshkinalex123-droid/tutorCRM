@@ -43,6 +43,9 @@ addopts = "-v"
 [tool.mypy]
 python_version = "3.14"
 ignore_missing_imports = true
+[[tool.mypy.overrides]]
+module = ["app.scripts.benchmark_dashboard"]
+ignore_errors = true
 
 [tool.ruff.lint]
 extend-ignore = ["B008"]

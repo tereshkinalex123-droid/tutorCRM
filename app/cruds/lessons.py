@@ -11,6 +11,7 @@ from app.exceptions import (
     LessonOverlapError,
     LessonTimeError,
     StudentNotFoundError,
+    TutorNotFoundError,
 )
 from app.models import Lesson, LessonStatus, Student, User
 from app.schemas.lesson import LessonCreate, LessonUpdate
@@ -117,6 +118,9 @@ async def update_lesson(
         if student is None:
             raise StudentNotFoundError(lesson.student_id)
         tutor = await get_user(db, lesson.tutor_id)
+        if tutor is None:
+            raise TutorNotFoundError(lesson.tutor_id)
+
         await _apply_student_activity(db, student, tutor, lesson)
 
     return lesson
