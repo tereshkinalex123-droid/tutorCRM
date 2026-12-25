@@ -1,15 +1,14 @@
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, status, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
+import app.cruds.users as crud
 from app.database import get_db
 from app.schemas.user import Token, UserCreate, UserResponse, UserWithToken
 from app.security import create_access_token, get_password_hash
 from app.services.auth import authenticate_user
-
-import app.cruds.users as crud 
 
 router = APIRouter()
 

@@ -5,9 +5,9 @@ from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.auth import get_current_user
 from app.config import settings
 from app.database import get_db
+from app.dependencies.auth import get_current_user
 from app.main import app
 from app.models import BaseModel, User
 from tests.factories import create_tutor_student
