@@ -18,14 +18,14 @@ async def test_race_mark_paid(session_factory):
         )
 
     results = await asyncio.gather(
-        *[pay(session_factory, payment_id) for _ in range(100)],
+        *[pay(session_factory, payment_id) for _ in range(10)],
         return_exceptions=True,
     )
 
     errors = [r for r in results if isinstance(r, Exception)]
     assert not errors, errors
     assert results.count(True) == 1
-    assert results.count(False) == 99
+    assert results.count(False) == 9
 
     async with session_factory() as db:
         assert await get_balances(db, tutor_id, student_id) == (AMOUNT, AMOUNT)

@@ -29,7 +29,7 @@ ADMIN_DB_URL = TEST_DB_URL.set(database="postgres")
 @pytest.fixture(scope="session", autouse=True)
 async def create_test_database():
     admin_engine = create_async_engine(
-        ADMIN_DB_URL, isolation_level="AUTOCOMMIT", poolclass=NullPool
+        ADMIN_DB_URL, isolation_level="AUTOCOMMIT"
     )
     async with admin_engine.connect() as conn:
         await conn.execute(text(f'DROP DATABASE IF EXISTS "{TEST_DB_NAME}"'))
@@ -39,16 +39,16 @@ async def create_test_database():
     yield
 
     admin_engine = create_async_engine(
-        ADMIN_DB_URL, isolation_level="AUTOCOMMIT", poolclass=NullPool
+        ADMIN_DB_URL, isolation_level="AUTOCOMMIT"
     )
     async with admin_engine.connect() as conn:
         await conn.execute(text(f'DROP DATABASE IF EXISTS "{TEST_DB_NAME}"'))
     await admin_engine.dispose()
 
 
-@pytest.fixture()
+@pytest.fixture
 async def session_factory(create_test_database):
-    engine = create_async_engine(TEST_DB_URL, poolclass=NullPool)
+    engine = create_async_engine(TEST_DB_URL)
 
     async with engine.connect() as conn:
         db_name = (await conn.execute(text("SELECT current_database()"))).scalar_one()
