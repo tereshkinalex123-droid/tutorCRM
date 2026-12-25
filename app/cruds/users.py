@@ -1,9 +1,9 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..auth import get_password_hash
-from ..models import User
-from ..schemas.user import UserUpdate
+from app.models import User
+from app.schemas.user import UserUpdate
+from app.security import get_password_hash
 
 
 async def get_users(db: AsyncSession) -> list[User]:

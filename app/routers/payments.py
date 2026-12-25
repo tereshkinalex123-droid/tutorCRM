@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from ..auth import get_current_user
+from app.dependencies.auth import get_current_user
 from ..config import settings
 from ..cruds import payments as crud
 from ..cruds.lessons import get_lesson

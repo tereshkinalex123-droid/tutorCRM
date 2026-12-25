@@ -6553,7 +6553,7 @@
       "applicability": "safe",
       "edits": [
         {
-          "content": "from datetime import datetime, timedelta, timezone\r\n\r\nfrom fastapi import APIRouter, Depends, Query\r\nfrom sqlalchemy.ext.asyncio import AsyncSession\r\n\r\nfrom ..auth import get_current_user\r\nfrom ..cruds import calendar as crud\r\nfrom ..database import get_db\r\nfrom ..models import User\r\nfrom ..schemas.calendar import CalendarFeedResponse\r\n\r\n",
+          "content": "from datetime import datetime, timedelta, timezone\r\n\r\nfrom fastapi import APIRouter, Depends, Query\r\nfrom sqlalchemy.ext.asyncio import AsyncSession\r\n\r\nfrom app.dependencies.auth import get_current_user\r\nfrom ..cruds import calendar as crud\r\nfrom ..database import get_db\r\nfrom ..models import User\r\nfrom ..schemas.calendar import CalendarFeedResponse\r\n\r\n",
           "end_location": {
             "column": 1,
             "row": 10
@@ -6864,7 +6864,7 @@
       "applicability": "safe",
       "edits": [
         {
-          "content": "import asyncio\r\nfrom datetime import datetime, timezone\r\nfrom decimal import Decimal\r\n\r\nfrom fastapi import APIRouter, Depends, Query\r\nfrom sqlalchemy.ext.asyncio import AsyncSession\r\n\r\nfrom ..auth import get_current_user\r\nfrom ..cruds import dashboard as crud\r\nfrom ..database import get_db\r\nfrom ..models import User\r\nfrom ..schemas.dashboard import DashboardResponse\r\n\r\n",
+          "content": "import asyncio\r\nfrom datetime import datetime, timezone\r\nfrom decimal import Decimal\r\n\r\nfrom fastapi import APIRouter, Depends, Query\r\nfrom sqlalchemy.ext.asyncio import AsyncSession\r\n\r\nfrom app.dependencies.auth import get_current_user\r\nfrom ..cruds import dashboard as crud\r\nfrom ..database import get_db\r\nfrom ..models import User\r\nfrom ..schemas.dashboard import DashboardResponse\r\n\r\n",
           "end_location": {
             "column": 1,
             "row": 13
@@ -7037,7 +7037,7 @@
       "applicability": "safe",
       "edits": [
         {
-          "content": "from decimal import Decimal\r\nfrom typing import Optional\r\n\r\nfrom fastapi import APIRouter, Depends, HTTPException, Query, status\r\nfrom sqlalchemy.ext.asyncio import AsyncSession\r\n\r\nfrom ..auth import get_current_user\r\nfrom ..cruds import leads as crud\r\nfrom ..database import get_db\r\nfrom ..models import StudentStatus, User\r\nfrom ..schemas.student import StudentCreate, StudentResponse\r\n\r\n",
+          "content": "from decimal import Decimal\r\nfrom typing import Optional\r\n\r\nfrom fastapi import APIRouter, Depends, HTTPException, Query, status\r\nfrom sqlalchemy.ext.asyncio import AsyncSession\r\n\r\nfrom app.dependencies.auth import get_current_user\r\nfrom ..cruds import leads as crud\r\nfrom ..database import get_db\r\nfrom ..models import StudentStatus, User\r\nfrom ..schemas.student import StudentCreate, StudentResponse\r\n\r\n",
           "end_location": {
             "column": 1,
             "row": 12
@@ -7297,7 +7297,7 @@
       "applicability": "safe",
       "edits": [
         {
-          "content": "from fastapi import APIRouter, Depends, HTTPException, status\r\nfrom sqlalchemy.ext.asyncio import AsyncSession\r\n\r\nfrom ..auth import get_current_user\r\nfrom ..cruds import lessons as crud\r\nfrom ..database import get_db\r\nfrom ..models import User\r\nfrom ..schemas.lesson import LessonCreate, LessonResponse, LessonUpdate\r\n\r\n",
+          "content": "from fastapi import APIRouter, Depends, HTTPException, status\r\nfrom sqlalchemy.ext.asyncio import AsyncSession\r\n\r\nfrom app.dependencies.auth import get_current_user\r\nfrom ..cruds import lessons as crud\r\nfrom ..database import get_db\r\nfrom ..models import User\r\nfrom ..schemas.lesson import LessonCreate, LessonResponse, LessonUpdate\r\n\r\n",
           "end_location": {
             "column": 1,
             "row": 10
@@ -7665,7 +7665,7 @@
       "applicability": "safe",
       "edits": [
         {
-          "content": "import logging\r\nfrom typing import Optional\r\n\r\nimport stripe\r\nfrom fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status\r\nfrom sqlalchemy import select\r\nfrom sqlalchemy.exc import IntegrityError\r\nfrom sqlalchemy.ext.asyncio import AsyncSession\r\nfrom sqlalchemy.orm import selectinload\r\n\r\nfrom ..auth import get_current_user\r\nfrom ..config import settings\r\nfrom ..cruds import payments as crud\r\nfrom ..cruds.lessons import get_lesson\r\nfrom ..cruds.payments import get_payment_via_lesson_id, get_payment_via_stripe_id\r\nfrom ..cruds.students import get_student\r\nfrom ..database import get_db\r\nfrom ..exceptions import (\r\n    LessonAlreadyPaidError,\r\n    LessonNotFoundError,\r\n    PaymentAlreadyExistsError,\r\n    PaymentInvalidAmountError,\r\n    PaymentMethodNotAllowedError,\r\n    PaymentNotFoundError,\r\n    PaymentNotPendingError,\r\n    PaymentStripeError,\r\n    PaymentStudentMismatchError,\r\n    PaymentWebhookMismatchError,\r\n    StudentNotFoundError,\r\n)\r\nfrom ..models import Lesson, Payment, PaymentMethod, PaymentStatus, User\r\nfrom ..schemas.payment import (\r\n    PaymentCreate,\r\n    # PaymentUpdate,\r\n    PaymentLinkResponse,\r\n    PaymentResponse,\r\n)\r\nfrom ..transactions import MoneyService, get_money_service\r\n\r\n",
+          "content": "import logging\r\nfrom typing import Optional\r\n\r\nimport stripe\r\nfrom fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status\r\nfrom sqlalchemy import select\r\nfrom sqlalchemy.exc import IntegrityError\r\nfrom sqlalchemy.ext.asyncio import AsyncSession\r\nfrom sqlalchemy.orm import selectinload\r\n\r\nfrom app.dependencies.auth import get_current_user\r\nfrom ..config import settings\r\nfrom ..cruds import payments as crud\r\nfrom ..cruds.lessons import get_lesson\r\nfrom ..cruds.payments import get_payment_via_lesson_id, get_payment_via_stripe_id\r\nfrom ..cruds.students import get_student\r\nfrom ..database import get_db\r\nfrom ..exceptions import (\r\n    LessonAlreadyPaidError,\r\n    LessonNotFoundError,\r\n    PaymentAlreadyExistsError,\r\n    PaymentInvalidAmountError,\r\n    PaymentMethodNotAllowedError,\r\n    PaymentNotFoundError,\r\n    PaymentNotPendingError,\r\n    PaymentStripeError,\r\n    PaymentStudentMismatchError,\r\n    PaymentWebhookMismatchError,\r\n    StudentNotFoundError,\r\n)\r\nfrom ..models import Lesson, Payment, PaymentMethod, PaymentStatus, User\r\nfrom ..schemas.payment import (\r\n    PaymentCreate,\r\n    # PaymentUpdate,\r\n    PaymentLinkResponse,\r\n    PaymentResponse,\r\n)\r\nfrom ..transactions import MoneyService, get_money_service\r\n\r\n",
           "end_location": {
             "column": 1,
             "row": 45
@@ -8087,7 +8087,7 @@
       "applicability": "safe",
       "edits": [
         {
-          "content": "from typing import List\r\n\r\nfrom fastapi import APIRouter, Depends, HTTPException, status\r\nfrom sqlalchemy.ext.asyncio import AsyncSession\r\n\r\nfrom ..auth import get_current_user\r\nfrom ..cruds import students as crud\r\nfrom ..database import get_db\r\nfrom ..models import User\r\nfrom ..schemas.student import (\r\n    StudentCreate,\r\n    StudentDetailResponse,\r\n    StudentResponse,\r\n    StudentUpdate,\r\n)\r\n\r\n",
+          "content": "from typing import List\r\n\r\nfrom fastapi import APIRouter, Depends, HTTPException, status\r\nfrom sqlalchemy.ext.asyncio import AsyncSession\r\n\r\nfrom app.dependencies.auth import get_current_user\r\nfrom ..cruds import students as crud\r\nfrom ..database import get_db\r\nfrom ..models import User\r\nfrom ..schemas.student import (\r\n    StudentCreate,\r\n    StudentDetailResponse,\r\n    StudentResponse,\r\n    StudentUpdate,\r\n)\r\n\r\n",
           "end_location": {
             "column": 1,
             "row": 15
@@ -8436,7 +8436,7 @@
       "applicability": "safe",
       "edits": [
         {
-          "content": "from typing import Optional\r\n\r\nfrom fastapi import APIRouter, Depends, HTTPException, Query, status\r\nfrom sqlalchemy.ext.asyncio import AsyncSession\r\n\r\nfrom ..auth import get_current_user\r\nfrom ..cruds import tasks as crud\r\nfrom ..database import get_db\r\nfrom ..models import User\r\nfrom ..schemas.task import TaskCreate, TaskResponse, TaskUpdate\r\n\r\n",
+          "content": "from typing import Optional\r\n\r\nfrom fastapi import APIRouter, Depends, HTTPException, Query, status\r\nfrom sqlalchemy.ext.asyncio import AsyncSession\r\n\r\nfrom app.dependencies.auth import get_current_user\r\nfrom ..cruds import tasks as crud\r\nfrom ..database import get_db\r\nfrom ..models import User\r\nfrom ..schemas.task import TaskCreate, TaskResponse, TaskUpdate\r\n\r\n",
           "end_location": {
             "column": 1,
             "row": 11
@@ -8785,7 +8785,7 @@
       "applicability": "safe",
       "edits": [
         {
-          "content": "from typing import List\r\n\r\nfrom fastapi import APIRouter, Depends, HTTPException, status\r\nfrom sqlalchemy.ext.asyncio import AsyncSession\r\n\r\nfrom ..auth import get_current_user, get_password_hash\r\nfrom ..cruds import users as crud\r\nfrom ..database import get_db\r\nfrom ..models import User\r\nfrom ..schemas.user import UserResponse, UserUpdate\r\n\r\n",
+          "content": "from typing import List\r\n\r\nfrom fastapi import APIRouter, Depends, HTTPException, status\r\nfrom sqlalchemy.ext.asyncio import AsyncSession\r\n\r\nfrom app.dependencies.auth import get_current_user, get_password_hash\r\nfrom ..cruds import users as crud\r\nfrom ..database import get_db\r\nfrom ..models import User\r\nfrom ..schemas.user import UserResponse, UserUpdate\r\n\r\n",
           "end_location": {
             "column": 1,
             "row": 13
