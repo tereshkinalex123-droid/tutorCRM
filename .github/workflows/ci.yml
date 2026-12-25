@@ -7,3 +7,51 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+
+    env:
+      POSTGRES_USER: tutorcrm
+      POSTGRES_PASSWORD: test_password
+      POSTGRES_DB: crm_test
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      SECRET_KEY: test_secret_key_for_ci
+    
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: tutorcrm
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tutorcrm -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.14"
+
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v6
+
+    - name: Check Python
+      run: python --version
+
+    - name: Check uv
+      run: uv --version
+
+    - name: Check PostgreSQL
+      run: |
+        pg_isready -h localhost -p 5432 -U tutorcrm -d postgres
+
+    - name: Install dependencies
+      run: uv sync --frozen
