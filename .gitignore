@@ -1,11 +1,29 @@
+# Python
 __pycache__/
-*.py[oc]
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Build artifacts
 build/
 dist/
 wheels/
-*.egg-info
 
-.venv
+# Git
+.git/
+.gitignore
+
+# Environment and secrets
 .env
-!/uv.lock
+.env.*
+!.env.example
+
+# Local tools
 stripe.exe
+
+# Docker
+Dockerfile
+docker-compose.yml
