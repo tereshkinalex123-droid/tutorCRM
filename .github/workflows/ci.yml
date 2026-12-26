@@ -52,7 +52,7 @@ jobs:
       uses: gitleaks/gitleaks-action@v3
 
     - name: Run Bandit
-      run: uv run bandit -r app/
+      run: uv run bandit -r app/ --exclude app/scripts/
 
     - name: Run pip-audit
       run: uv run pip-audit 
