@@ -26,7 +26,7 @@ async def login(
         )
 
     access_token = create_access_token(login=user.login)
-    return Token(access_token=access_token, token_type="bearer")
+    return Token(access_token=access_token, token_type="bearer") # nosec B106
 
 
 @router.post(
@@ -57,5 +57,5 @@ async def register(
 
     return UserWithToken(
         user=UserResponse.model_validate(new_user),
-        token=Token(access_token=access_token, token_type="bearer"),
+        token=Token(access_token=access_token, token_type="bearer"), # nosec B106
     )
