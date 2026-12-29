@@ -28,7 +28,7 @@ Python 3.14, FastAPI, SQLAlchemy 2.0 (async), Alembic, PostgreSQL 16, asyncpg, P
 
 ## Производительность календаря
 
-Календарь выбирает уроки и задачи по диапазону дат. Индексы подобраны по замерам `EXPLAIN (ANALYZE, BUFFERS)` на отдельной базе `tutorcrm_bench` (около 40 тысяч уроков и 30 тысяч задач): B-tree `(tutor_id, starts_at)` и GiST-ограничение для уроков, составные индексы `(tutor_id, date)` и `(tutor_id, due_date)` для задач. Результаты, методика и ограничения описаны в [docs/calendar-optimization-README.md](docs/calendar-optimization-README.md). Наполнение бенчмарк-базы и скрипты замеров лежат в `app/scripts/`.
+Календарь выбирает уроки и задачи по диапазону дат. Индексы подобраны по замерам `EXPLAIN (ANALYZE, BUFFERS)` на отдельной базе `tutorcrm_bench` (около 40 тысяч уроков и 30 тысяч задач): B-tree `(tutor_id, starts_at)` и GiST-ограничение для уроков, составные индексы `(tutor_id, date)` и `(tutor_id, due_date)` для задач. Результаты, методика и ограничения описаны в [docs/optimization/calendar-optimization-README.md](docs/optimization/calendar-optimization-README.md). Наполнение бенчмарк-базы и скрипты замеров лежат в `app/scripts/`.
 
 ## Запуск
 
@@ -112,4 +112,4 @@ docs/              заметки о решениях и известных ог
 
 ## Известные ограничения
 
-См. [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md), принятые решения: [docs/DECISIONS.md](docs/DECISIONS.md).
+См. [docs/project/KNOWN_LIMITATIONS.md](docs/project/KNOWN_LIMITATIONS.md), принятые решения: [docs/project/DECISIONS.md](docs/project/DECISIONS.md).

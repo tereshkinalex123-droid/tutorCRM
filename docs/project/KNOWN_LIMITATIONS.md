@@ -23,6 +23,11 @@
   `from factories import ...`, а `conftest.py` и `test_constraints.py` используют `tests.factories`
 - Уведомления не реализованы
 
+## CI и безопасность
+- Trivy не запускается в CI: сканирование образа отключено до выхода uv с фиксом (см. `DECISIONS.md`, `docs/security/trivy-rsa-investigation.md`)
+- bandit исключает `app/scripts/`
+- Ошибки mypy в `app/scripts/benchmark_dashboard.py` подавлены (`ignore_errors`)
+
 ## Календарь (производительность)
 - Частичный индекс `ix_tasks_incomplete_tutor` календарём не используется: календарь не фильтрует по `is_completed`. Он выбран по замерам списка незавершённых задач, которые шумные (разница между запусками от 0.02 до 1 мс). Решение оставить не подтверждено
 - Даты периодов в `benchmark_calendar.py` и `explain_analyze_check.py` зашиты (`2026-10-27` и далее), а данные `seed_bench` генерируются от текущей даты. При повторном наполнении в другой день периоды могут не совпасть с данными

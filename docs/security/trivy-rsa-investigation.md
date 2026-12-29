@@ -1,31 +1,32 @@
-# Trivy Investigation: CVE-2023-49092
+# Расследование Trivy: CVE-2023-49092
 
-## Finding
+## Находка
 
-- **Image:** `tutorcrm:test`
-- **uv version:** `0.14.0`
-- **Severity:** MEDIUM
-- **Package:** `rsa 0.9.10` (fixed in `0.10.0`)
-- **Affected binaries:** `uv`, `uvx`
+- **Образ:** `tutorcrm:test`
+- **Версия uv:** `0.14.0`
+- **Уровень:** MEDIUM
+- **Пакет:** `rsa 0.9.10` (исправлено в `0.10.0`)
+- **Затронутые бинарники:** `uv`, `uvx`
 
-Both binaries contain the same vulnerable Rust dependency.
+Оба бинарника содержат одну и ту же уязвимую Rust-зависимость.
 
-## Investigation
+## Исследование
 
-The vulnerability comes from a transitive dependency through `reqsign`.
+Уязвимость приходит через транзитивную зависимость `reqsign`.
 
-Upstream fix proposed: [astral-sh/uv#24229](https://github.com/astral-sh/uv/pull/24229).
+Предложенное исправление в upstream: [astral-sh/uv#24229](https://github.com/astral-sh/uv/pull/24229).
 
-## Decision
+## Решение
 
-Temporarily disable Trivy in GitHub Actions until an official uv release includes the fix.
+Trivy не запускается в CI до выхода uv с исправлением. Изменения с Trivy откачены, CI возвращён к состоянию `1c5901a`. Этап № 6 закрыт без Trivy (см. `DECISIONS.md`).
 
-## Resolution
+## Устранение
 
-After the fix is released:
-1. Update uv in the Dockerfile.
-2. Rebuild the image and rerun Trivy.
-3. Verify both findings are resolved.
-4. Restore the Trivy CI check.
+После выхода исправления:
+1. Обновить uv в Dockerfile.
+2. Пересобрать образ и перезапустить Trivy.
+3. Проверить, что обе находки устранены.
+4. Вернуть проверку Trivy в CI: HIGH и CRITICAL блокируют сборку (`exit-code: '1'`), MEDIUM выводится отдельным шагом с `exit-code: '0'`.
+5. Разобраться с находкой по setuptools (появилась при запуске Trivy, не исследовалась).
 
-**Status:** Open — awaiting upstream fix.
+**Статус:** открыто, ждём исправления в upstream.

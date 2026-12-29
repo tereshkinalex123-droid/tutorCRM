@@ -28,4 +28,10 @@
 
 ## mypy
 
-- app.scripts.benchmark_dashboard исключен, так как является вспомогательным скриптом и не относится к основной логике приложения 
+- app.scripts.benchmark_dashboard: `ignore_errors = true` в `pyproject.toml`. Ошибки mypy в файле подавлены, но файл анализируется. Вспомогательный скрипт, не относится к основной логике приложения
+
+## CI
+
+- GitHub Actions на каждый push и pull_request: gitleaks, bandit (`app/` без `app/scripts/`), pip-audit, ruff, mypy, pytest с PostgreSQL 16 как service. Прогон 1 мин 5 сек
+- Trivy временно не в CI. Причина: CVE-2023-49092, пакет `rsa 0.9.10` в бинарниках uv 0.14.0 (MEDIUM), исправление в upstream (astral-sh/uv#24229) ещё не выпущено. 
+- Условие возврата Trivy: выход uv с фиксом, обновление uv в Dockerfile, пересборка образа. Шаг блокирует HIGH и CRITICAL (`exit-code: '1'`), MEDIUM выводится отдельным шагом без падения сборки.
