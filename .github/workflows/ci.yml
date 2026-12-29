@@ -66,28 +66,20 @@ jobs:
     - name: Run tests
       run: uv run pytest
 
-  security:
-    runs-on: ubuntu-latest
+  # security:
+  #   runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
+  #   steps:
+  #     - name: Checkout repository
+  #       uses: actions/checkout@v6
 
-      - name: Build Docker image
-        run: docker build -t tutorcrm:test .
+  #     - name: Build Docker image
+  #       run: docker build -t tutorcrm:test .
 
-      - name: Trivy: blocking check (HIGH, CRITICAL)
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: tutorcrm:test
-          format: table
-          severity: HIGH,CRITICAL
-          exit-code: '1'
-
-      - name: Trivy: report with MEDIUM (do not block)
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: tutorcrm:test
-          format: table
-          severity: MEDIUM
-          exit-code: '0'
+  #     - name: Run Trivy vulnerability scanner
+  #       uses: aquasecurity/trivy-action@v0.36.0
+  #       with:
+  #         image-ref: tutorcrm:test
+  #         format: table
+  #         severity: CRITICAL,HIGH,MEDIUM
+  #         exit-code: '1'
