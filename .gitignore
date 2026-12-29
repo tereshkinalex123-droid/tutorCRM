@@ -27,3 +27,7 @@ stripe.exe
 # Docker
 Dockerfile
 docker-compose.yml
+
+# Дампы и отчёты (локальные данные, не в репо)
+dump_*.json
+ruff-report.json
