@@ -4,7 +4,7 @@ WORKDIR /tutorcrm
 
 RUN useradd --create-home appuser
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /bin/uv
 
 COPY pyproject.toml uv.lock ./
 
