@@ -76,7 +76,7 @@ jobs:
       - name: Build Docker image
         run: docker build -t tutorcrm:test .
 
-      - name: (Trivy) blocking check (HIGH, CRITICAL)
+      - name: Trivy: blocking check (HIGH, CRITICAL)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: tutorcrm:test
@@ -84,7 +84,7 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: '1'
 
-      - name: (Trivy) report with MEDIUM (do not block)
+      - name: Trivy: report with MEDIUM (do not block)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: tutorcrm:test
