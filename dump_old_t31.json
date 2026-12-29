@@ -1,0 +1,59 @@
+{
+  "students": {
+    "active_students_this_month": 24,
+    "active_students_last_month": 24,
+    "delta": 0,
+    "delta_pct": 0.0,
+    "red_zone_students": 10
+  },
+  "lessons": {
+    "the_nearest_lesson": {
+      "id": 55063,
+      "student_id": 904,
+      "topic": "Topic 14",
+      "date": "2026-12-14T09:00:00Z",
+      "duration_minutes": 45,
+      "price": "30.00"
+    },
+    "this_week_lessons_count": 9
+  },
+  "income": {
+    "income_dynamic": "-3300.00",
+    "month_sum": "1300.00",
+    "revenue_forecast": "925.00"
+  },
+  "debtors": [
+    {
+      "student_id": 923,
+      "student_name": "Student 31-22",
+      "balance": "-400.00",
+      "days_since_last_lesson": 49,
+      "date_of_last_study": "2026-10-25",
+      "urgency_level": "HIGH"
+    },
+    {
+      "student_id": 911,
+      "student_name": "Student 31-10",
+      "balance": "-60.00",
+      "days_since_last_lesson": 10,
+      "date_of_last_study": "2026-12-03",
+      "urgency_level": "MEDIUM"
+    },
+    {
+      "student_id": 909,
+      "student_name": "Student 31-8",
+      "balance": "-30.00",
+      "days_since_last_lesson": 11,
+      "date_of_last_study": "2026-12-02",
+      "urgency_level": "MEDIUM"
+    },
+    {
+      "student_id": 915,
+      "student_name": "Student 31-14",
+      "balance": "-30.00",
+      "days_since_last_lesson": 65,
+      "date_of_last_study": "2026-10-09",
+      "urgency_level": "HIGH"
+    }
+  ]
+}
