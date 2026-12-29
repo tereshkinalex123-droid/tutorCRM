@@ -83,6 +83,7 @@ jobs:
           format: table
           severity: HIGH,CRITICAL
           exit-code: '1'
+          timeout: 10m
 
       - name: (Trivy) report with MEDIUM (do not block)
         uses: aquasecurity/trivy-action@v0.36.0
@@ -91,3 +92,4 @@ jobs:
           format: table
           severity: MEDIUM
           exit-code: '0'
+          timeout: 10m
